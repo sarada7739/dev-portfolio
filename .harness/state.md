@@ -1,19 +1,21 @@
 # 現在地
-更新: 2026-11-18
+更新: 2026-11-24
 
 ## 進行中
 なし
 
 ## 直前に完了
-T-041 作品目次と大判の展示（L2 / V2）。メインが単独で実装・検証。
+T-042 アーケード版ポートフォリオ（L2 / V2）。独立レビュー・視覚レビューともに続行。
 
 ## 次にやる
 T-016 フォーム失敗時に Turnstile をリセット（L1）。
 
-## 公開前の残件
-既存の開発依存 picomatch に重大度 high が1件。npm の最新版4.0.7にも該当し、公式の修正版は未掲載。全依存の CI 監査は未達、本番依存の監査は0件。監査除外や依存バージョンの変更は行っていない。
+## 依存監査
+2026-11-24 のローカルで全依存の `pnpm audit` は検出0件。11月18日時点の picomatch の指摘は T-038 の記録を参照。
 
 ## メモ
+- /arcade は通常版と同じNisoine・作品JSONを使い、カートリッジを選んで詳細を表示する。コイン投入、立体コイン、浮遊、手動停止、動きを減らす設定に対応。通常版のヘッダーと /versions に入口がある。
+- T-042 はChromium・WebKitでPCとスマホを確認。320〜1920pxで横はみ出し0。モバイルLighthouse性能93・アクセシビリティ100・CLS 0。画面画像と検証記録は docs/reference/shots/t042-*。
 - T-038 の参照は Refero に掲載された Dala。リンクと配色は docs/design-tokens.md。粒子は src/components/particles、初期画像は public/images/particle-orbit.webp。
 - T-039 は翡翠・薄紫・桃色の丸い粒子。クリック・タップで波、ドラッグで回転。画面上の操作案内は省き、読み上げに対応。検証記録は docs/reference/shots/t039-gestures.json、t039-layout.json、t039-lighthouse-final.json。
 - T-040 はWebGLで点群を一括描画し、使用不可時は2Dに切り替える。輪の前後に伝わる波と接点からの回転追従、リリース後の慣性に対応。タッチ条件での変更前後の実測は docs/reference/shots/t040-{before,after}-bench.json。
@@ -30,6 +32,5 @@ T-016 フォーム失敗時に Turnstile をリセット（L1）。
 - CodexはAGENTS.mdと.codex/agents/、Claude CodeはCLAUDE.mdと.claude/agents/を使い、.harness/を共有する。
 
 ## バックログ候補
-- picomatch の修正版が公開されたら開発依存を更新して全体の監査を再実行する。
 - site.jsonの仮メールとSNS、編集ツールのURLトークン消去・画像パス・予約名slugを確認する。
 - Netlify移行、独自ドメイン、Resendドメイン認証はユーザー検討中。

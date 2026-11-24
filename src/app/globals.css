@@ -951,6 +951,12 @@ textarea:focus-visible {
 .edition-cover img {
   object-fit: cover;
 }
+.edition-cover-arcade {
+  background: radial-gradient(ellipse at center, #502654, #1d1025 75%);
+}
+.edition-cover-arcade img {
+  object-fit: contain;
+}
 .edition-link h2 {
   margin: 0.2rem 0;
   font-weight: 400;
@@ -961,7 +967,7 @@ textarea:focus-visible {
   font-size: 0.7em;
   color: var(--color-focus);
 }
-.edition-link time {
+.edition-note {
   display: inline-block;
   margin-top: 1rem;
   color: var(--color-gray-light);
@@ -973,6 +979,11 @@ textarea:focus-visible {
 }
 .versions-main .text-link {
   margin-top: 2rem;
+}
+@media (min-width: 64rem) {
+  .edition-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 47.49rem) {

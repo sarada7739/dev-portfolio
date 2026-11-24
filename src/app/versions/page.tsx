@@ -5,20 +5,26 @@ import Header from "@/components/sections/Header";
 import Container from "@/components/ui/Container";
 
 export const metadata: Metadata = {
-  title: "過去のサイト | sarada7739",
-  description: "個人開発ポートフォリオのネオン版とクラシック版を閲覧できます。",
+  title: "バージョン一覧 | sarada7739",
+  description:
+    "個人開発ポートフォリオのアーケード版と、過去のネオン版・クラシック版を閲覧できます。",
   alternates: { canonical: "/versions" },
 };
 
 const editions = [
   {
-    slug: "neon",
+    href: "/arcade",
+    title: "アーケード版",
+    cover: "/images/arcade/cabinet.webp",
+  },
+  {
+    href: "/editions/neon",
     title: "ネオン版",
     date: "2026-11-13",
     cover: "/editions/media/neon-cover.webp",
   },
   {
-    slug: "classic",
+    href: "/editions/classic",
     title: "クラシック版",
     date: "2026-11-12",
     cover: "/editions/media/classic-cover.webp",
@@ -29,30 +35,40 @@ export default function Versions() {
   return (
     <>
       <a href="#versions" className="skip-link">
-        過去のサイト一覧へ移動
+        バージョン一覧へ移動
       </a>
       <Header home={false} />
       <main id="versions" className="versions-main">
         <Container>
-          <h1 className="section-title">過去のサイト</h1>
+          <h1 className="section-title">バージョン一覧</h1>
           <div className="edition-list">
             {editions.map((edition) => (
               <a
                 className="edition-link"
-                key={edition.slug}
-                href={`/editions/${edition.slug}`}
+                key={edition.href}
+                href={edition.href}
               >
-                <span className="edition-cover">
+                <span
+                  className={
+                    edition.href === "/arcade"
+                      ? "edition-cover edition-cover-arcade"
+                      : "edition-cover"
+                  }
+                >
                   <Image
                     src={edition.cover}
                     alt=""
                     fill
-                    sizes="(min-width: 1440px) 610px, (min-width: 640px) 46vw, 90vw"
+                    sizes="(min-width: 1440px) 390px, (min-width: 1024px) 28vw, (min-width: 640px) 43vw, 90vw"
                   />
                 </span>
-                <time dateTime={edition.date}>
-                  {edition.date.replaceAll("-", ".")} 時点
-                </time>
+                {edition.date ? (
+                  <time className="edition-note" dateTime={edition.date}>
+                    {edition.date.replaceAll("-", ".")} 時点
+                  </time>
+                ) : (
+                  <span className="edition-note">現在の制作物を掲載</span>
+                )}
                 <h2>
                   {edition.title} <span aria-hidden="true">↗</span>
                 </h2>
@@ -60,7 +76,7 @@ export default function Versions() {
             ))}
           </div>
           <Link href="/" className="text-link">
-            ← 最新版へ戻る
+            ← 通常版へ戻る
           </Link>
         </Container>
       </main>

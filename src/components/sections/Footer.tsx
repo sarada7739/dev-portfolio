@@ -32,7 +32,7 @@ export default function Footer() {
                 {item.label}
               </a>
             ))}
-            <Link href="/versions">過去のサイト</Link>
+            <Link href="/versions">バージョン一覧</Link>
             <Link href="/privacy">プライバシーポリシー</Link>
             <a href="#top">先頭へ ↑</a>
           </div>
