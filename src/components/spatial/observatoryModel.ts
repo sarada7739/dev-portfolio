@@ -1,7 +1,6 @@
 import { getImageProps } from "next/image";
 import * as THREE from "three";
 import {
-  celestialChart,
   radialTexture,
   seededRandom,
   studioReflection,
@@ -200,6 +199,7 @@ function addInstrument(
   scene: THREE.Scene,
   occluders: THREE.Object3D[],
   reflection: THREE.CubeTexture,
+  chart: THREE.Texture,
 ) {
   function metal(color: string, shininess: number, reflectivity: number) {
     return new THREE.MeshPhongMaterial({
@@ -342,7 +342,7 @@ function addInstrument(
   const globe = new THREE.Mesh(
     new THREE.SphereGeometry(1.04, 64, 40),
     new THREE.MeshPhongMaterial({
-      map: celestialChart(),
+      map: chart,
       specular: "#9cba9d",
       shininess: 28,
       envMap: reflection,
@@ -385,7 +385,7 @@ function addPanels(
   items: readonly SpatialWork[],
   brass: THREE.Material,
   gunmetal: THREE.Material,
-  texturesReady: () => void,
+  loader: THREE.TextureLoader,
 ) {
   const carriage = new THREE.Group();
   scene.add(carriage);
@@ -398,8 +398,6 @@ function addPanels(
   rim.position.set(0, -1.29, centerZ);
   carriage.add(rim);
 
-  const loading = new THREE.LoadingManager(texturesReady);
-  const loader = new THREE.TextureLoader(loading);
   const backing = new THREE.BoxGeometry(
     panelWidth + 0.14,
     panelHeight + 0.14,
@@ -425,8 +423,8 @@ function addPanels(
       const { props } = getImageProps({
         src: item.image,
         alt: item.title,
-        width: 256,
-        height: 144,
+        width: 192,
+        height: 108,
       });
       const texture = loader.load(
         props.src,
@@ -457,7 +455,6 @@ function addPanels(
     carriage.add(group);
     return { group, body, bezel, face };
   });
-  if (!items.some((item) => item.image)) texturesReady();
   return {
     panels,
     update(phase: number, viewingAngle: number, selected: number) {
@@ -487,6 +484,11 @@ export function createObservatory(
   items: readonly SpatialWork[],
   texturesReady: () => void,
 ) {
+  const loading = new THREE.LoadingManager(texturesReady);
+  const loader = new THREE.TextureLoader(loading);
+  const reflection = studioReflection(loading);
+  const chart = loader.load("/images/spatial/celestial-chart.webp");
+  chart.colorSpace = THREE.SRGBColorSpace;
   scene.add(new THREE.HemisphereLight("#fff2d5", "#485954", 1.3));
   const key = new THREE.DirectionalLight("#ffe8c6", 2.45);
   key.position.set(-4, 6.2, 4.4);
@@ -497,10 +499,9 @@ export function createObservatory(
   const dust = dustField();
   scene.add(dust);
   const occluders: THREE.Object3D[] = [];
-  const reflection = studioReflection();
   const { globe, instrument, meridian, ecliptic, brass, gunmetal } =
-    addInstrument(scene, occluders, reflection);
-  const gallery = addPanels(scene, items, brass, gunmetal, texturesReady);
+    addInstrument(scene, occluders, reflection, chart);
+  const gallery = addPanels(scene, items, brass, gunmetal, loader);
   for (const { body, face } of gallery.panels) occluders.push(body, face);
   const initialMeridian = meridian.rotation.y;
   const initialEcliptic = ecliptic.rotation.y;

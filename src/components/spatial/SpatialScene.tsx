@@ -36,6 +36,7 @@ function mountScene(
     alpha: true,
     antialias: true,
   });
+  renderer.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
   renderer.setClearColor(0x080b0d, 0);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 55);
@@ -56,7 +57,9 @@ function mountScene(
   let disposed = false;
   let lost = false;
   let notified = false;
-  let imagesReady = items.length === 0;
+  let imagesReady = false;
+  let shadersReady = false;
+  let compilation: Promise<THREE.Object3D> | undefined;
   let tappedPanel: number | undefined;
   let press: {
     id: number;
@@ -84,13 +87,14 @@ function mountScene(
       inView &&
       !document.hidden &&
       width > 0 &&
-      height > 0 &&
-      imagesReady
+      height > 0
     );
   }
 
   function schedule() {
-    if (!frame && active()) frame = requestAnimationFrame(draw);
+    if (frame || compilation || !active() || (shadersReady && !imagesReady))
+      return;
+    frame = requestAnimationFrame(draw);
   }
 
   function halt() {
@@ -128,11 +132,27 @@ function mountScene(
     camera.lookAt(0, -0.1, 0);
     model.update(phase, yaw, selected, elapsed);
     try {
+      if (!shadersReady) {
+        // 作品画像を取得している間にGPUで材質を準備する。
+        const pending = renderer.compileAsync(scene, camera);
+        compilation = pending;
+        lastTime = 0;
+        pending.then(
+          () => {
+            if (compilation !== pending) return;
+            compilation = undefined;
+            shadersReady = true;
+            schedule();
+          },
+          (error) => {
+            if (compilation === pending) renderingFailed(error);
+          },
+        );
+        return;
+      }
       renderer.render(scene, camera);
     } catch (error) {
-      // GPUが途中で描画を拒んだ場合も作品一覧と初期画像から操作を続けられる。
-      console.warn("立体展示の描画を終了しました。", error);
-      contextLost();
+      renderingFailed(error);
       return;
     }
     if (!notified) {
@@ -270,9 +290,16 @@ function mountScene(
     }
   }
 
+  function renderingFailed(error: unknown) {
+    console.warn("立体展示の描画を終了しました。", error);
+    contextLost();
+  }
+
   function contextLost(event?: Event) {
     event?.preventDefault();
     lost = true;
+    compilation = undefined;
+    shadersReady = false;
     notified = false;
     delete canvas.dataset.ready;
     halt();
@@ -316,6 +343,7 @@ function mountScene(
     },
     dispose() {
       disposed = true;
+      compilation = undefined;
       halt();
       observer.disconnect();
       sizing.disconnect();

@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import {
-  useCallback,
+  useEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,7 +12,6 @@ import {
 
 type Scene = typeof import("./SpatialScene").default;
 type GalleryProps = Pick<ComponentProps<Scene>, "items"> & { author: string };
-type Display = "poster" | "loading" | "ready" | "unavailable";
 const motionQuery = "(prefers-reduced-motion: reduce)";
 const poster = "/images/spatial/gallery.webp";
 
@@ -27,39 +26,46 @@ const serverReducedMotion = () => true;
 const number = (value: number) => String(value).padStart(2, "0");
 
 export default function SpatialGallery({ items, author }: GalleryProps) {
-  const [scene, setScene] = useState<{ View: Scene; attempt: number } | null>(
-    null,
-  );
-  const [display, setDisplay] = useState<Display>("poster");
+  const [SceneView, setSceneView] = useState<Scene | null>(null);
+  const [available, setAvailable] = useState<boolean | null>(null);
   const [selected, setSelected] = useState(0);
-  const [paused, setPaused] = useState(false);
   const detailsLink = useRef<HTMLAnchorElement>(null);
   const reduced = useSyncExternalStore(
     subscribeMotion,
     prefersReducedMotion,
     serverReducedMotion,
   );
-  const moving = !paused && !reduced;
   const current = items[selected];
-  const ready = display === "ready";
+  const ready = available === true;
 
-  const sceneReady = useCallback((available: boolean) => {
-    setDisplay(available ? "ready" : "unavailable");
-  }, []);
+  useEffect(() => {
+    let active = true;
+    let frame = 0;
 
-  async function startScene() {
-    setDisplay("loading");
-    try {
-      const { default: View } = await import("./SpatialScene");
-      setScene((previous) => ({ View, attempt: (previous?.attempt ?? 0) + 1 }));
-    } catch {
-      sceneReady(false);
+    async function loadScene() {
+      try {
+        const { default: View } = await import("./SpatialScene");
+        if (active) setSceneView(() => View);
+      } catch {
+        if (active) setAvailable(false);
+      }
     }
-  }
+
+    // 初期画像の読み込みを優先し、その後のフレームで3Dの準備を始める。
+    function afterLoad() {
+      frame = requestAnimationFrame(loadScene);
+    }
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad, { once: true });
+    return () => {
+      active = false;
+      window.removeEventListener("load", afterLoad);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   function choose(index: number) {
     setSelected((index + items.length) % items.length);
-    if (display === "poster") void startScene();
   }
 
   function keyboard(event: KeyboardEvent<HTMLDivElement>) {
@@ -75,16 +81,6 @@ export default function SpatialGallery({ items, author }: GalleryProps) {
     event.preventDefault();
     choose(index);
   }
-
-  let action = "3D展示を開始";
-  if (display === "loading") action = "3D展示を読み込み中";
-  if (display === "unavailable") action = "3D展示を再試行";
-  if (ready)
-    action = reduced
-      ? "自動回転は停止中"
-      : moving
-        ? "自動回転を停止"
-        : "自動回転を再開";
 
   return (
     <section
@@ -104,35 +100,9 @@ export default function SpatialGallery({ items, author }: GalleryProps) {
           </p>
         </div>
         <div className="spatial-actions">
-          <div className="spatial-action-row">
-            <button
-              type="button"
-              className="spatial-primary spatial-js"
-              aria-disabled={
-                display === "loading" || (ready && reduced) || undefined
-              }
-              aria-controls="orbital-stage"
-              onClick={() => {
-                if (display === "loading" || (ready && reduced)) return;
-                if (ready) setPaused((previous) => !previous);
-                else void startScene();
-              }}
-            >
-              <span
-                className={ready && moving ? "spatial-pause" : "spatial-play"}
-                aria-hidden="true"
-              />
-              {action}
-            </button>
-            <a href="#catalog" className="spatial-catalog-link">
-              作品一覧へ <span aria-hidden="true">↓</span>
-            </a>
-          </div>
-          <p className="spatial-help" role="status">
-            {ready && "左右にドラッグで回転。手前の作品を押すと詳細へ。"}
-            {display === "unavailable" &&
-              "この環境では3D展示を表示できません。下の一覧から作品をご覧ください。"}
-          </p>
+          <a href="#catalog" className="spatial-catalog-link">
+            作品一覧へ
+          </a>
         </div>
       </div>
       <div className="spatial-exhibit">
@@ -140,7 +110,7 @@ export default function SpatialGallery({ items, author }: GalleryProps) {
           className="spatial-stage"
           id="orbital-stage"
           data-ready={ready}
-          aria-busy={display === "loading"}
+          aria-busy={SceneView !== null && available === null}
         >
           <Image
             className="spatial-poster"
@@ -151,7 +121,7 @@ export default function SpatialGallery({ items, author }: GalleryProps) {
             preload
             sizes="(min-width: 100rem) 860px, (min-width: 47.5rem) 57vw, 100vw"
           />
-          {display === "unavailable" && selected !== 0 && current.image && (
+          {available === false && selected !== 0 && current.image && (
             <div className="spatial-fallback">
               <Image
                 src={current.image}
@@ -161,14 +131,13 @@ export default function SpatialGallery({ items, author }: GalleryProps) {
               />
             </div>
           )}
-          {scene && (
+          {SceneView && (
             <div className="spatial-live">
-              <scene.View
-                key={scene.attempt}
+              <SceneView
                 items={items}
                 selected={selected}
-                motion={moving}
-                onReady={sceneReady}
+                motion={!reduced}
+                onReady={setAvailable}
                 onSelect={(index, source) => {
                   if (source === "activate" && index === selected)
                     detailsLink.current?.click();
