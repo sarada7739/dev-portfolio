@@ -9,6 +9,7 @@ const destinations: Record<string, string> = {
   一覧: "#works-all",
   開発について: "#how-i-work",
   お問い合わせ: "#contact",
+  "3D展示版": "/3d",
   アーケード版: "/arcade",
   バージョン一覧: "/versions",
 };
@@ -56,6 +57,12 @@ export default function Header({ home = true }: { home?: boolean }) {
         </nav>
         <div className="flex items-center gap-1 min-[24rem]:gap-3 min-[47.5rem]:hidden">
           <a
+            href="/3d"
+            className="inline-flex min-h-11 items-center justify-center text-sm text-ink-soft"
+          >
+            3D<span className="max-[26rem]:sr-only">展示</span>版
+          </a>
+          <a
             href="/arcade"
             className="inline-flex min-h-11 items-center text-sm text-ink-soft"
           >
@@ -82,7 +89,9 @@ export default function Header({ home = true }: { home?: boolean }) {
             <nav aria-label="モバイルナビゲーション">
               <ul className="nav-links">
                 {site.nav
-                  .filter((item) => item !== "アーケード版")
+                  .filter(
+                    (item) => item !== "アーケード版" && item !== "3D展示版",
+                  )
                   .map(renderLink)}
               </ul>
             </nav>

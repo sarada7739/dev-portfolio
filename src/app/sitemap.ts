@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       lastModified: new Date(),
     },
     { url: `${site.url}/versions` },
+    { url: `${site.url}/3d` },
     { url: `${site.url}/arcade` },
   ];
 }

@@ -7,11 +7,16 @@ import Container from "@/components/ui/Container";
 export const metadata: Metadata = {
   title: "バージョン一覧 | sarada7739",
   description:
-    "個人開発ポートフォリオのアーケード版と、過去のネオン版・クラシック版を閲覧できます。",
+    "個人開発ポートフォリオの3D展示版、アーケード版、過去のネオン版・クラシック版を閲覧できます。",
   alternates: { canonical: "/versions" },
 };
 
 const editions = [
+  {
+    href: "/3d",
+    title: "3D展示版",
+    cover: "/images/spatial/gallery.webp",
+  },
   {
     href: "/arcade",
     title: "アーケード版",
@@ -59,7 +64,7 @@ export default function Versions() {
                     src={edition.cover}
                     alt=""
                     fill
-                    sizes="(min-width: 1440px) 390px, (min-width: 1024px) 28vw, (min-width: 640px) 43vw, 90vw"
+                    sizes="(min-width: 1440px) 300px, (min-width: 1024px) 21vw, (min-width: 640px) 43vw, 90vw"
                   />
                 </span>
                 {edition.date ? (
