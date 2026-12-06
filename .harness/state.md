@@ -1,11 +1,11 @@
 # 現在地
-更新: 2026-12-01
+更新: 2026-12-06
 
 ## 進行中
 なし
 
 ## 直前に完了
-T-044 立体展示の自動開始と案内欄の簡素化（L2）。独立レビューは続行。
+T-045 AsaSiftをポートフォリオに追加（L1）。独立レビューは続行。
 
 ## 次にやる
 T-016 フォーム失敗時に Turnstile をリセット（L1）。
@@ -15,7 +15,7 @@ T-016 フォーム失敗時に Turnstile をリセット（L1）。
 
 ## メモ
 - `/3d` はページを開くと自動で回転する。動きを減らす設定では静止し、案内欄には「作品一覧へ」だけを表示する。自動開始版のモバイルLighthouseは性能91・アクセシビリティ100・CLS 0。
-- `/3d` は Three.js の観測機に全7作品を展示する。入口は通常版のヘッダーと `/versions`。作品パネルを選び、手前でもう一度押すと作品の詳細へ移動する。初期表示は実シーンの静止画。作品情報は静的HTMLでも閲覧できる。
+- `/3d` は Three.js の観測機に作品を展示する。入口は通常版のヘッダーと `/versions`。作品パネルを選び、手前でもう一度押すと作品の詳細へ移動する。初期表示は実シーンの静止画。作品情報は静的HTMLでも閲覧できる。
 - T-043 は Chromium・WebKit の8条件35項目と320〜1440pxの19幅を確認。モバイルLighthouseは標準Chrome 158で性能94、アクセシビリティ100、CLS 0。計測環境による差と内訳は T-043 に記録。
 - /arcade は通常版と同じNisoine・作品JSONを使い、カートリッジを選んで詳細を表示する。コイン投入、立体コイン、浮遊、手動停止、動きを減らす設定に対応。通常版のヘッダーと /versions に入口がある。
 - T-042 はChromium・WebKitでPCとスマホを確認。320〜1920pxで横はみ出し0。モバイルLighthouse性能93・アクセシビリティ100・CLS 0。画面画像と検証記録は docs/reference/shots/t042-*。
@@ -25,7 +25,7 @@ T-016 フォーム失敗時に Turnstile をリセット（L1）。
 - /versions にクラシック版（456d740）・ネオン版（0113f86）を保存。個別のHTML・CSSと画像は public/editions にあり、制作物データの編集から独立している。
 - トップの粒子は停止・再開に対応。画面外・非表示タブでは描画を停止し、動きを減らす設定とJavaScript無効時は静止画を表示する。
 - T-038 の証跡は docs/reference/shots/t038-checks.json、t038-hero-*.png、t038-page-*.png、t038-lighthouse-final.json。320〜1440pxで横はみ出し0、Lighthouseモバイル性能92・アクセシビリティ100・CLS 0。
-- Nisoineと6件の作品を掲載。制作物は pnpm admin で編集し、ツールの「公開」は未pushコミットもまとめてpushする。
+- Nisoineと7件の作品を掲載。末尾のAsaSiftは毎朝のニュースをDiscordに配信する。制作物は pnpm admin で編集し、ツールの「公開」は未pushコミットもまとめてpushする。
 - 作品一覧は /#works-all、各作品は /#project-<slug>。目次と横スワイプ、大判の実画像、2倍表示に対応。
 - 既存の公開URLは https://dev-portfolio.sarada7739.workers.dev 。GitHub sarada7739/dev-portfolio の main push で自動デプロイする。
 - 現行サイトはAstryx Buttonと事前ビルドした専用テーマを使用。日本語は端末標準、欧文は自前配信のGeist。テーマの再生成手順は docs/architecture.md。

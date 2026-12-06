@@ -56,5 +56,15 @@
     "thumbnail": "/images/works/fieldsprig.jpg",
     "href": "#",
     "image": "/images/works/fieldsprig-full.jpg"
+  },
+  {
+    "slug": "asasift",
+    "title": "AsaSift",
+    "description": "海外のIT・AIニュースを毎朝、日本語でまとめてDiscordに配信します。配信漏れなどの異常を検知すると、AIがコードの修正案を作り、検証を通った場合はドラフトPRを自動で作成します。",
+    "year": "2026",
+    "thumbnail": "/images/works/asasift.webp",
+    "href": "https://asasift.pages.dev/",
+    "image": "/images/works/asasift-full.webp",
+    "github": "https://github.com/sarada7739/AsaSift"
   }
 ]
