@@ -7,11 +7,16 @@ import Container from "@/components/ui/Container";
 export const metadata: Metadata = {
   title: "バージョン一覧 | sarada7739",
   description:
-    "個人開発ポートフォリオの3D展示版、アーケード版、過去のネオン版・クラシック版を閲覧できます。",
+    "個人開発ポートフォリオの回廊版、3D展示版、アーケード版、過去のネオン版・クラシック版を閲覧できます。",
   alternates: { canonical: "/versions" },
 };
 
 const editions = [
+  {
+    href: "/hall",
+    title: "回廊版 · Haunted Hall",
+    cover: "/images/hall/gallery.webp",
+  },
   {
     href: "/3d",
     title: "3D展示版",

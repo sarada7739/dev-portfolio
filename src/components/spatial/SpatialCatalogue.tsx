@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { featured, works, type Work } from "@/data";
 
-type Exhibit = {
+export type Exhibit = {
   id: string;
   title: string;
   image: string;
