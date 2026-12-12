@@ -3,15 +3,19 @@ import {
   BoxGeometry,
   CircleGeometry,
   CylinderGeometry,
+  DynamicDrawUsage,
   FrontSide,
+  Frustum,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
   RingGeometry,
+  Sphere,
   Vector3,
   type BufferGeometry,
+  type Camera,
   type Material,
   type Scene,
   type Texture,
@@ -34,12 +38,15 @@ export const printWidth = 1.36;
 export const printHeight = (printWidth * 763) / 567;
 export const printCenterY = 1.95;
 const wallHeight = 6.2;
+const innerSegments = 120;
 
 export type Frame = {
   index: number;
   angle: number;
   outer: boolean;
   matrix: Matrix4;
+  bounds: Sphere;
+  visible: boolean;
 };
 
 function bend(radius: number, sign: number) {
@@ -53,6 +60,21 @@ function bend(radius: number, sign: number) {
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i);
     positions.setZ(i, sign * (radius - Math.sqrt(radius * radius - x * x)));
+  }
+  return geometry;
+}
+
+function border(width: number, height: number) {
+  // 額に隠れる中央を抜く。斜めから見ても隙間が出ないよう作品の縁に余裕を残す。
+  const geometry = new RingGeometry(0.8, 1, 4, 1, Math.PI / 4);
+  geometry.scale(width / Math.SQRT2, height / Math.SQRT2, 1);
+  const { position, uv } = geometry.attributes;
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(
+      i,
+      0.5 + position.getX(i) / width,
+      0.5 + position.getY(i) / height,
+    );
   }
   return geometry;
 }
@@ -71,6 +93,9 @@ function framesFor(count: number, outer: boolean, itemCount: number): Frame[] {
       angle,
       outer,
       matrix,
+      // 額の左右に広がる光と下の銘板を含め、端が見える間は一式を残す。
+      bounds: new Sphere(new Vector3(0, 2.2, 0).applyMatrix4(matrix), 2.2),
+      visible: true,
     };
   });
 }
@@ -80,6 +105,7 @@ export async function buildRoom(
   items: HallItem[],
   anisotropy: number,
   signal: AbortSignal,
+  posterScale: number,
 ) {
   const outer = framesFor(Math.max(36, items.length), true, items.length);
   const inner = framesFor(24, false, items.length);
@@ -111,7 +137,14 @@ export async function buildRoom(
   outerWall.position.y = wallHeight / 2;
   outerWall.material.side = BackSide;
   const innerWall = new Mesh(
-    new CylinderGeometry(innerRadius, innerRadius, wallHeight, 120, 1, true),
+    new CylinderGeometry(
+      innerRadius,
+      innerRadius,
+      wallHeight,
+      innerSegments,
+      1,
+      true,
+    ),
     mapped(
       wallTexture([
         [0, "#1e1c23"],
@@ -122,6 +155,7 @@ export async function buildRoom(
     ),
   );
   innerWall.position.y = wallHeight / 2;
+  outerWall.renderOrder = 1;
   // 円柱のUVは正のZ軸から始まるため、額の基準である正のX軸へ揃える。
   for (const [wall, row] of [
     [outerWall, outer],
@@ -154,6 +188,7 @@ export async function buildRoom(
       uv.setXY(i + segments + 1, u, outside ? 1 : 0);
     }
     const floor = new Mesh(ring, floorMaterial);
+    floor.renderOrder = 2;
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
   }
@@ -162,6 +197,7 @@ export async function buildRoom(
     new MeshBasicMaterial({ color: "#211e26", side: BackSide }),
   );
   ceiling.position.y = wallHeight;
+  ceiling.renderOrder = 2;
   ceiling.rotation.x = -Math.PI / 2;
   scene.add(ceiling);
   await yieldToBrowser(signal);
@@ -184,6 +220,8 @@ export async function buildRoom(
     }
   }
 
+  const batches: (() => void)[] = [];
+
   function batch(
     positions: Frame[],
     geometry: BufferGeometry,
@@ -191,16 +229,69 @@ export async function buildRoom(
     x: number,
     y: number,
     z: number,
+    order = 0,
   ) {
     const mesh = new InstancedMesh(geometry, material, positions.length);
+    mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+    mesh.renderOrder = order;
     const local = new Matrix4().makeTranslation(x, y, z);
     const placed = new Matrix4();
     positions.forEach((frame, i) =>
       mesh.setMatrixAt(i, placed.multiplyMatrices(frame.matrix, local)),
     );
+    // 再配置後も全候補を囲む球を使い、カメラの移動時に再計算しない。
     mesh.computeBoundingSphere();
+    const active = positions.slice();
+    batches.push(() => {
+      let count = 0;
+      let changed = false;
+      for (const frame of positions) {
+        if (!frame.visible) continue;
+        // 選択判定も描画も同じインスタンス番号を使う。
+        if (active[count] !== frame) {
+          active[count] = frame;
+          mesh.setMatrixAt(count, placed.multiplyMatrices(frame.matrix, local));
+          changed = true;
+        }
+        count++;
+      }
+      mesh.count = count;
+      mesh.visible = count > 0;
+      if (changed) mesh.instanceMatrix.needsUpdate = true;
+    });
     scene.add(mesh);
-    return mesh;
+    return { mesh, active };
+  }
+
+  const frustum = new Frustum();
+  const projection = new Matrix4();
+  const core = innerRadius * Math.cos(Math.PI / innerSegments);
+  const tangent = (radiusSquared: number) =>
+    Math.sqrt(Math.max(0, radiusSquared - core * core));
+  const outerReach = tangent(outerRadius ** 2);
+  const innerReach = tangent((innerRadius + 0.3) ** 2);
+
+  function updateVisibility(camera: Camera) {
+    projection.multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    frustum.setFromProjectionMatrix(projection);
+    const { x, z } = camera.position;
+    // 内壁に接する視線の両側の長さを足すと、壁越しにならない水平距離の上限になる。
+    const reach = tangent(x * x + z * z);
+    let changed = false;
+    for (const frame of frames) {
+      const { center, radius } = frame.bounds;
+      const limit = reach + (frame.outer ? outerReach : innerReach) + radius;
+      const visible =
+        (x - center.x) ** 2 + (z - center.z) ** 2 <= limit * limit &&
+        frustum.intersectsSphere(frame.bounds);
+      if (frame.visible === visible) continue;
+      frame.visible = visible;
+      changed = true;
+    }
+    if (changed) for (const update of batches) update();
   }
 
   const glow = mapped(lightTexture(), true);
@@ -215,16 +306,19 @@ export async function buildRoom(
       0,
       printCenterY + 0.276 * printHeight,
       0.007,
-    ).renderOrder = 1;
+      1,
+    );
   }
   batch(
     frames,
-    plane(printWidth * 1.25, printHeight * 1.18),
+    border(printWidth * 1.25, printHeight * 1.18),
     mapped(shadowTexture(), true),
     0.018,
     printCenterY - 0.06,
     0.012,
-  ).renderOrder = 2;
+    2,
+  );
+  // 不透明面は手前から描いて、作品に隠れる額と壁の着色を省く。
   batch(
     frames,
     new BoxGeometry(printWidth + 0.085, printHeight + 0.085, 0.064),
@@ -232,6 +326,7 @@ export async function buildRoom(
     0,
     printCenterY,
     0.045,
+    -1,
   );
   batch(
     frames,
@@ -240,14 +335,18 @@ export async function buildRoom(
     0,
     printCenterY,
     0.077,
+    -2,
   );
+  const rim = brassTexture();
+  rim.anisotropy = Math.min(4, anisotropy);
   batch(
     frames,
-    plane(printWidth + 0.062, printHeight + 0.062),
-    mapped(brassTexture()),
+    border(printWidth + 0.062, printHeight + 0.062),
+    mapped(rim),
     0,
     printCenterY,
     0.087,
+    -3,
   );
 
   const lampY = printCenterY + printHeight / 2 + 0.21;
@@ -277,36 +376,40 @@ export async function buildRoom(
   const roomMaps = surfaceMaps.slice();
   for (const [index, item] of items.entries()) {
     await yieldToBrowser(signal);
-    const textures = exhibitTextures(item, index, anisotropy);
+    const textures = exhibitTextures(item, index, anisotropy, posterScale);
     const positions = frames.filter((frame) => frame.index === index);
-    const mesh = batch(
+    const { mesh, active } = batch(
       positions,
       printPlane,
       mapped(textures.artMap),
       0,
       printCenterY,
       0.09,
+      -4,
     );
     printMeshes.push(mesh);
-    frameLookup.set(mesh, positions);
-    const label = batch(
+    frameLookup.set(mesh, active);
+    batch(
       positions,
       labelPlane,
       mapped(textures.labelMap, true),
       -printWidth / 2 + 0.46,
       printCenterY - printHeight / 2 - 0.42,
       0.025,
+      3,
     );
-    label.renderOrder = 3;
     artwork.push(textures);
   }
   scene.updateMatrixWorld(true);
+  // 移動するのはカメラだけで、額の表示切り替えはインスタンス内で完結する。
+  scene.matrixWorldAutoUpdate = false;
   return {
     outer,
     inner,
     walls: [outerWall, innerWall],
     printMeshes,
     frameLookup,
+    updateVisibility,
     artwork,
     roomMaps,
   };

@@ -152,6 +152,7 @@ export function createHallScene(
       camera.position.z - along * cos + across * sin,
     );
     camera.updateMatrixWorld();
+    room?.updateVisibility(camera);
   }
   function requestFrame() {
     if (
@@ -209,15 +210,12 @@ export function createHallScene(
       1 - ((y - rect.top) / rect.height) * 2,
     );
     ray.setFromCamera(pointer, camera);
-    const hit = ray.intersectObjects(room.printMeshes, false)[0];
+    const hit = ray.intersectObjects<InstancedMesh>(room.printMeshes, false)[0];
     if (!hit || hit.instanceId === undefined) return null;
     // 内壁の向こう側の額を、手前の何もない壁越しに選べないようにする。
     const wall = ray.intersectObjects(room.walls, false)[0];
     if (wall && wall.distance < hit.distance - 0.02) return null;
-    return (
-      room.frameLookup.get(hit.object as InstancedMesh)?.[hit.instanceId] ??
-      null
-    );
+    return room.frameLookup.get(hit.object)?.[hit.instanceId] ?? null;
   }
   function screenRect(frame: Frame) {
     const viewport = canvas.getBoundingClientRect();
@@ -546,11 +544,15 @@ export function createHallScene(
     resize();
 
     await yieldToBrowser(signal);
+    // 額が大きく映る高解像度の横画面だけ、初期化時に文字と画像の解像度を上げる。
+    const posterScale =
+      canvas.height >= 1440 && canvas.width >= canvas.height ? 1.5 : 1;
     const built = await buildRoom(
       scene,
       items,
       renderer.capabilities.getMaxAnisotropy(),
       signal,
+      posterScale,
     );
     room = built;
     await yieldToBrowser(signal);

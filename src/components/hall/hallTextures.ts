@@ -190,8 +190,11 @@ export function exhibitTextures(
   item: HallItem,
   index: number,
   anisotropy: number,
+  posterScale: number,
 ) {
-  const poster = surface(544, 732);
+  const poster = surface(544 * posterScale, 732 * posterScale);
+  poster.scale(posterScale, posterScale);
+  if (posterScale > 1) poster.imageSmoothingQuality = "high";
   const label = surface(640, 260);
   const artMap = texture(poster);
   const labelMap = texture(label);
