@@ -2,17 +2,17 @@ This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-
 
 ## 開発ハーネス
 
-リポジトリのルートで新しいセッションを開始します。Codex は [AGENTS.md](AGENTS.md) と `.codex/agents/` を使います。Claude Code に戻すときは同じフォルダを Claude Code で開くと、[CLAUDE.md](CLAUDE.md) と `.claude/agents/` が読み込まれます。どちらも [.harness/state.md](.harness/state.md) と [.harness/backlog.md](.harness/backlog.md) から作業を再開します。
+リポジトリのルートで新しいセッションを開始します。Codex は [AGENTS.md](AGENTS.md) を読み込み、Claude Code は [CLAUDE.md](CLAUDE.md) から同じ指示を読み込みます。どちらも [.harness/state.md](.harness/state.md) と [.harness/backlog.md](.harness/backlog.md) から作業を再開します。
 
-移行前の設定とタスク履歴は、ローカルの `.harness/backup/2026-11-12_claude-code-harness.zip` に保存しています。移行前のファイルが必要な場合は、リポジトリのルートで次のコマンドを実行し、展開先から必要なファイルを選んで復元してください。
+2026年12月12日の変更前の指示・設定・タスク記録は、ローカルの `.harness/backup/2026-12-12_before-agent-role-removal.zip` と Git の `b5eb451` に保存しています。ZIPは別フォルダに展開し、必要なファイルを選んで復元できます。
 
 ```powershell
-$harnessRestore = Join-Path ([IO.Path]::GetTempPath()) ("claude-harness-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath '.harness/backup/2026-11-12_claude-code-harness.zip' -DestinationPath $harnessRestore
+$harnessRestore = Join-Path ([IO.Path]::GetTempPath()) ("portfolio-harness-" + [guid]::NewGuid())
+Expand-Archive -LiteralPath '.harness/backup/2026-12-12_before-agent-role-removal.zip' -DestinationPath $harnessRestore
 Write-Output $harnessRestore
 ```
 
-ZIP の `.harness/` は移行前時点の履歴です。通常のツール切り替えでは、現在の `.harness/` をそのまま使います。
+ZIP の `.harness/` は保存時点の履歴です。通常のツール切り替えでは、現在の `.harness/` をそのまま使います。2026年11月12日の移行前の履歴は `.harness/backup/2026-11-12_claude-code-harness.zip` から参照できます。
 
 ## Getting Started
 

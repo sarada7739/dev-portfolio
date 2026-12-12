@@ -31,14 +31,14 @@ src/
 public/
   images/works/           # 制作物のサムネイル（初回はプレースホルダ）
 docs/
-  design-tokens.md        # impl-ui が参照画像から抽出（80行以内）
+  design-tokens.md        # 参照と実装で使うデザイントークン（80行以内）
   reference/              # 参照画像
 ```
 
 ## デザイントークンの扱い
 - `docs/design-tokens.md` を唯一の出典とし、`src/app/globals.css` の `@theme` に転記する
 - コンポーネントはトークン（Tailwind クラス）のみ使い、生の px / 色コードをハードコードしない
-- トークン抽出（V2 / impl-ui）→ 個別セクション実装（impl-l1）の順で進める
+- 外観が受入条件の場合は、参照の配色や余白をデザイントークンに整理してから実装する
 
 ## 表示と粒子
 - Astryx の `src/theme/portfolioTheme.ts` に既存CSS変数を参照する12トークンを定義し、公式CLIで生成した `portfolio.js` と `portfolio.css` を読み込む。ThemeProvider は dark に固定する。

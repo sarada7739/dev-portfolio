@@ -9,11 +9,11 @@ T-008 | L1 | 完了 | フッター + 問い合わせフォーム UI（Turnstile 
 T-009 | L2 | 完了 | /api/contact Route Handler（zod・Turnstile 検証・Resend 送信）※監査ゲート対象
 T-010 | L1 | 完了 | SEO（metadata・OGP・sitemap・robots）
 T-011 | L2 | 完了 | GitHub Actions（lint/build/audit）+ OpenNext Cloudflare 設定
-T-012 | V2 | 完了 | 全体の視覚突合（ui-reviewer）とレスポンシブ最終調整
+T-012 | V2 | 完了 | 全体の視覚突合とレスポンシブ最終調整
 T-013 | L2 | 完了 | Cloudflare Pages 接続・環境変数設定・公開確認
 T-014 | L1 | 完了 | プライバシーポリシーページ /privacy（監査指摘の対応。Resend 米国・30日保存、Turnstile のアクセス情報）
 T-015 | L1 | 完了 | 初回公開後の文言・リンク修正（tagline / はじめるボタン / HOW I WORK 本文と見出し）
-T-016 | L1 | 未着手 | フォーム失敗時に Turnstile をリセット（使用済みトークンによる 403 を防ぐ）
+T-016 | — | 未着手 | フォーム失敗時に Turnstile をリセット（使用済みトークンによる 403 を防ぐ）
 T-017 | L1 | 完了 | Nisoine 写真を横に広げ左右フェード
 T-018 | L1 | 完了 | Nisoine の CSS 製スマホを実機モックアップ画像に差し替え（docs/reference/nisoine/phone-mockup.png 待ち）
 T-019 | L0 | 完了 | 開発中の Steam ゲームをグリッド先頭に追加（Wan Wan 〇〇〇、伏せ字）
@@ -44,3 +44,4 @@ T-043 | L3 / V2 | 完了 | Three.js の立体展示版ポートフォリオ
 T-044 | L2 | 完了 | 立体展示の自動開始と案内欄の簡素化
 T-045 | L1 | 完了 | AsaSiftをポートフォリオに追加
 T-046 | L3 / V2 | 完了 | 灯りのある円環回廊で個人開発作品を巡るHaunted Hall版
+T-047 | — | 完了 | Codex と Claude Code のハーネスを共通化し、作業の進め方をメインエージェントに一任する

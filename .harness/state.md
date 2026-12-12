@@ -1,14 +1,14 @@
 # 現在地
-更新: 2026-12-10
+更新: 2026-12-12
 
 ## 進行中
 なし
 
 ## 直前に完了
-T-046 個人開発作品を巡るHaunted Hall版を追加（L3 / V2）。独立レビュー・視覚レビューともに続行。
+T-047 Codex と Claude Code のハーネスを共通化。変更前のバックアップと復元を確認。
 
 ## 次にやる
-T-016 フォーム失敗時に Turnstile をリセット（L1）。
+T-016 フォーム失敗時に Turnstile をリセット。
 
 ## 依存監査
 2026-12-10 の監査で本番依存の指摘は0件。開発依存の minimatch を 11.0.7、miniflare が使う ws を 8.23.0 に更新。high・critical は0件。開発依存に moderate 5件・low 1件。
@@ -33,7 +33,7 @@ T-016 フォーム失敗時に Turnstile をリセット（L1）。
 - フォームはcompact Turnstileを近接・フォーカス時に読み込み、検証スキーマを送信時に読み込む。模擬送信を確認し、実メール送信は未検証。
 - Runtime に RESEND_API_KEY / CONTACT_TO_EMAIL / TURNSTILE_SECRET_KEY、Builds に NEXT_PUBLIC_TURNSTILE_SITE_KEY。Resend送信元は onboarding@resend.dev。
 - WindowsでのOpenNextビルドにはsymlink権限の制約がある。Cloudflare向けビルドはCIで検証する。
-- CodexはAGENTS.mdと.codex/agents/、Claude CodeはCLAUDE.mdと.claude/agents/を使い、.harness/を共有する。
+- Codex と Claude Code の共通指示は AGENTS.md。Claude Code は CLAUDE.md から読み込む。作業状態と決定は .harness/ に記録する。
 
 ## バックログ候補
 - site.jsonの仮メールとSNS、編集ツールのURLトークン消去・画像パス・予約名slugを確認する。
