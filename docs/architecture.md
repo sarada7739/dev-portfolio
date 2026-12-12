@@ -4,7 +4,7 @@
 | 領域 | 選定 | 理由 |
 |---|---|---|
 | フレームワーク | Next.js (App Router) | ユーザー指定。フォームAPIを Route Handler で同居させられる |
-| スタイル | Tailwind CSS v4 / Astryx | CSS変数で配色を管理し、Astryx Buttonに共通の紫を適用する |
+| スタイル | Tailwind CSS v4 / Astryx | ボタン・アイコン・入力欄を専用テーマで統一する |
 | フォント | next/font（Geist）/ 日本語の端末標準ゴシック | 欧文をself-host、日本語はHiragino / Yu Gothic / Meiryoで表示し、分割フォント読込を省く |
 | ホスティング | Cloudflare Pages + @opennextjs/cloudflare | Nisoine と同じ管理画面。無料枠。Route Handler が Workers 上で動く |
 | メール送信 | Resend | 無料 3,000通/月。API が単純。送信内容を保存しない |
@@ -41,8 +41,8 @@ docs/
 - 外観が受入条件の場合は、参照の配色や余白をデザイントークンに整理してから実装する
 
 ## 表示と粒子
-- Astryx の `src/theme/portfolioTheme.ts` に既存CSS変数を参照する12トークンを定義し、公式CLIで生成した `portfolio.js` と `portfolio.css` を読み込む。ThemeProvider は dark に固定する。
-- テーマ更新後は `pnpm dlx @astryxdesign/cli@0.7.13 theme build src/theme/portfolioTheme.ts --out src/theme/portfolio.css` を実行し、生成したJS/CSS/型定義もコミットする。
+- Astryx の `src/theme/portfolioTheme.ts` に配色・フォント・角丸・フォーカスを定義。ThemeProvider は dark に固定する。Tailwind の初期化がボタンと入力欄を上書きしないよう、`globals.css` 冒頭で base の後に astryx-base、astryx-theme の順でレイヤーを宣言する。
+- テーマ更新後は `pnpm dlx @astryxdesign/cli@0.7.23 theme build src/theme/portfolioTheme.ts --out src/theme/portfolio.css` を実行し、生成したJS/CSS/型定義もコミットする。ビルド後に `pnpm dlx @astryxdesign/cli@0.7.23 doctor --built .next/static` で配信CSSを確認できる。
 - 欧文は `next/font/local` で Geist を配信し、日本語は端末標準ゴシックで表示する。
 - ヒーローは最初に `public/images/particle-orbit.webp` を表示する。画面に入ると同じ配置の点群をWebGLで一括描画する。GPUコンテキストを使えない場合や描画中に失った場合は、用意した光点の画像をCanvas 2Dで描く。
 - 動きはブラウザの画面更新に同期し、慣性・減衰は経過秒で計算する。手動停止、画面外、非表示タブでは連続描画を止める。動きを減らす設定では静止画を表示する。
@@ -56,12 +56,14 @@ docs/
 - 画像は拡大画面で全体表示と2倍表示を切り替えられる。JavaScript無効時は画像リンクで原本を開く。
 
 ## バージョン一覧
-- `/versions` からアーケード版 `/arcade` と、保存済みの `/editions/classic`、`/editions/neon` を開ける。通常版のナビゲーションからもアーケード版に直接移動できる。
+- 通常版の展示メニューと `/versions` は `src/data/exhibitions.ts` から回廊版 `/hall`、3D展示版 `/3d`、アーケード版 `/arcade` を表示する。`/versions` では保存済みの `/editions/classic`、`/editions/neon` を別の段に並べる。
 - アーケード版の作品選択は通常版と同じ `featured.json` と `works.json` を参照する。問い合わせは通常版の `/#contact` へ案内する。
 - `public/editions` のHTMLとCSSはクラシック版（456d740）とネオン版（0113f86）のホームを静的に保存したもの。写真と拡大画像も各コミットのデータから取り出し、同じ内容の画像を共有する。
 - 過去版のページ内リンクと画像拡大は独立して動く。問い合わせは最新版へ案内する。作品編集ツールの変更は現行ページに反映する。
 
 ## フォームの境界
+Astryx の TextInput、TextArea と FieldStatus で入力値と検証結果を対応付け、送信中は Button の読み込み状態を使う。必須表示と送信中の読み上げは日本語に設定する。
+
 ```
 ブラウザ ──POST /api/contact──▶ Route Handler
                                  ├─ zod で入力検証

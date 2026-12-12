@@ -41,7 +41,7 @@ export type SiteMeta = {
   tagline: string;
   sub: string;
   author: string;
-  nav: string[];
+  nav: { label: string; href: string }[];
   email: string;
   social: { label: string; href: string }[];
   copyright: string;

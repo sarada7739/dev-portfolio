@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { exhibitions } from "@/data/exhibitions";
 import Image from "next/image";
 import Link from "next/link";
 import Header from "@/components/sections/Header";
@@ -11,22 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/versions" },
 };
 
-const editions = [
-  {
-    href: "/hall",
-    title: "回廊版 · Haunted Hall",
-    cover: "/images/hall/gallery.webp",
-  },
-  {
-    href: "/3d",
-    title: "3D展示版",
-    cover: "/images/spatial/gallery.webp",
-  },
-  {
-    href: "/arcade",
-    title: "アーケード版",
-    cover: "/images/arcade/cabinet.webp",
-  },
+const archives = [
   {
     href: "/editions/neon",
     title: "ネオン版",
@@ -41,6 +27,44 @@ const editions = [
   },
 ];
 
+function EditionLink({
+  edition,
+}: {
+  edition: (typeof exhibitions)[number] & { date?: string };
+}) {
+  const { href, title, cover, date } = edition;
+  return (
+    <a className="edition-link" href={href}>
+      <span
+        className={
+          href === "/arcade"
+            ? "edition-cover edition-cover-arcade"
+            : "edition-cover"
+        }
+      >
+        <Image
+          src={cover}
+          alt=""
+          fill
+          sizes={
+            date
+              ? "144px"
+              : "(min-width: 1440px) 406px, (min-width: 760px) 29vw, 90vw"
+          }
+        />
+      </span>
+      <h3>
+        {title} <span aria-hidden="true">↗</span>
+      </h3>
+      {date && (
+        <time className="edition-note" dateTime={date}>
+          {date.replaceAll("-", ".")} 時点
+        </time>
+      )}
+    </a>
+  );
+}
+
 export default function Versions() {
   return (
     <>
@@ -51,38 +75,16 @@ export default function Versions() {
       <main id="versions" className="versions-main">
         <Container>
           <h1 className="section-title">バージョン一覧</h1>
+          <h2 className="versions-subtitle">現在の制作物を展示</h2>
           <div className="edition-list">
-            {editions.map((edition) => (
-              <a
-                className="edition-link"
-                key={edition.href}
-                href={edition.href}
-              >
-                <span
-                  className={
-                    edition.href === "/arcade"
-                      ? "edition-cover edition-cover-arcade"
-                      : "edition-cover"
-                  }
-                >
-                  <Image
-                    src={edition.cover}
-                    alt=""
-                    fill
-                    sizes="(min-width: 1440px) 300px, (min-width: 1024px) 21vw, (min-width: 640px) 43vw, 90vw"
-                  />
-                </span>
-                {edition.date ? (
-                  <time className="edition-note" dateTime={edition.date}>
-                    {edition.date.replaceAll("-", ".")} 時点
-                  </time>
-                ) : (
-                  <span className="edition-note">現在の制作物を掲載</span>
-                )}
-                <h2>
-                  {edition.title} <span aria-hidden="true">↗</span>
-                </h2>
-              </a>
+            {exhibitions.map((edition) => (
+              <EditionLink key={edition.href} edition={edition} />
+            ))}
+          </div>
+          <h2 className="versions-subtitle">過去のバージョン</h2>
+          <div className="edition-list edition-archives">
+            {archives.map((edition) => (
+              <EditionLink key={edition.href} edition={edition} />
             ))}
           </div>
           <Link href="/" className="text-link">

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { useEffect, useId, useRef, useState } from "react";
 import { createField, type SurfacePoint } from "./field";
 import { OrbitMotion } from "./motion";
@@ -288,6 +289,18 @@ export default function ParticleArtwork() {
 
   return (
     <div className="particle-art">
+      <svg className="orbit-paths" viewBox="0 0 800 640" aria-hidden="true">
+        <g transform="translate(400 303) rotate(-28) scale(.94)">
+          <ellipse rx="455" ry="145" />
+          <circle cx="-455" r="3.5" />
+          <circle cx="427.6" cy="-49.6" r="3" />
+        </g>
+        <g transform="translate(400 303) rotate(27)">
+          <ellipse rx="430" ry="173" />
+          <circle cx="-404" cy="-59.2" r="2.5" />
+          <circle cx="372.4" cy="86.5" r="3.5" />
+        </g>
+      </svg>
       <Image
         src="/images/particle-orbit.webp"
         alt=""
@@ -313,17 +326,18 @@ export default function ParticleArtwork() {
         </span>
       )}
       {available && (
-        <button
-          type="button"
+        <IconButton
           className="motion-toggle"
+          variant="ghost"
           onClick={() => toggleRef.current?.()}
-          aria-label={paused ? "粒子の動きを再開" : "粒子の動きを一時停止"}
-        >
-          <span
-            aria-hidden="true"
-            className={paused ? "play-icon" : "pause-icon"}
-          />
-        </button>
+          label={paused ? "粒子の動きを再開" : "粒子の動きを一時停止"}
+          icon={
+            <span
+              aria-hidden="true"
+              className={paused ? "play-icon" : "pause-icon"}
+            />
+          }
+        />
       )}
     </div>
   );

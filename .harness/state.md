@@ -1,17 +1,17 @@
 # 現在地
-更新: 2026-12-12
+更新: 2026-12-13
 
 ## 進行中
 なし
 
 ## 直前に完了
-T-047 Codex と Claude Code のハーネスを共通化。変更前のバックアップと復元を確認。
+T-048 Astryx 0.7.23で通常版とバージョン一覧のUIを改善。モバイルLighthouseは性能99・アクセシビリティ100・CLS 0。
 
 ## 次にやる
 T-016 フォーム失敗時に Turnstile をリセット。
 
 ## 依存監査
-2026-12-10 の監査で本番依存の指摘は0件。開発依存の minimatch を 11.0.7、miniflare が使う ws を 8.23.0 に更新。high・critical は0件。開発依存に moderate 5件・low 1件。
+2026-12-13 の監査で本番依存の指摘は0件。high・critical は0件。開発依存に moderate 5件・low 1件。
 
 ## メモ
 - `/hall` は煙色の円環回廊。両壁の額から作品詳細を開く。作品一覧・検索・端末内の保存リストがあり、`/versions` から入室できる。モバイルLighthouseは性能100・アクセシビリティ100・CLS 0.0036。
@@ -29,7 +29,8 @@ T-016 フォーム失敗時に Turnstile をリセット。
 - Nisoineと7件の作品を掲載。末尾のAsaSiftは毎朝のニュースをDiscordに配信する。制作物は pnpm admin で編集し、ツールの「公開」は未pushコミットもまとめてpushする。
 - 作品一覧は /#works-all、各作品は /#project-<slug>。目次と横スワイプ、大判の実画像、2倍表示に対応。
 - 既存の公開URLは https://dev-portfolio.sarada7739.workers.dev 。GitHub sarada7739/dev-portfolio の main push で自動デプロイする。
-- 現行サイトはAstryx Buttonと事前ビルドした専用テーマを使用。日本語は端末標準、欧文は自前配信のGeist。テーマの再生成手順は docs/architecture.md。
+- 通常版のヘッダーから回廊・3D・アーケードへ移動できる。展示リンクは src/data/exhibitions.ts で /versions と共有。通常版の画像と検証結果は docs/reference/shots/t048-*。
+- 現行サイトはAstryx 0.7.23のButton・IconButton・入力欄と専用テーマを使用。日本語は端末標準、欧文は自前配信のGeist。テーマの再生成手順は docs/architecture.md。
 - フォームはcompact Turnstileを近接・フォーカス時に読み込み、検証スキーマを送信時に読み込む。模擬送信を確認し、実メール送信は未検証。
 - Runtime に RESEND_API_KEY / CONTACT_TO_EMAIL / TURNSTILE_SECRET_KEY、Builds に NEXT_PUBLIC_TURNSTILE_SITE_KEY。Resend送信元は onboarding@resend.dev。
 - WindowsでのOpenNextビルドにはsymlink権限の制約がある。Cloudflare向けビルドはCIで検証する。

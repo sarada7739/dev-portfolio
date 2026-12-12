@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Container from "@/components/ui/Container";
 import Tag from "@/components/ui/Tag";
-import { featured } from "@/data";
+import Button from "@/components/ui/Button";
+import { featured, works } from "@/data";
 
 export default function Featured() {
   return (
@@ -11,16 +12,26 @@ export default function Featured() {
       aria-labelledby="works-heading"
     >
       <Container>
-        <h2 className="section-title" id="works-heading">
-          制作物
-        </h2>
+        <div className="feature-heading">
+          <h2 className="section-kicker" id="works-heading" lang="en">
+            Featured Project
+          </h2>
+          {works.length > 0 && (
+            <a className="text-link" href="#works-all">
+              作品一覧へ
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 4l12 12M5 16h11V5" />
+              </svg>
+            </a>
+          )}
+        </div>
         <div className="featured-project">
           <div className="featured-art">
             <Image
               src={featured.photo}
               alt="海辺で夕日を眺めるふたり"
               fill
-              sizes="(min-width: 1440px) 700px, (min-width: 760px) 54vw, 100vw"
+              sizes="(min-width: 1440px) 820px, (min-width: 760px) 57vw, 100vw"
               className="featured-photo"
             />
             <Image
@@ -28,7 +39,7 @@ export default function Featured() {
               alt="Nisoine のホーム画面"
               width={359}
               height={714}
-              sizes="(min-width: 760px) 200px, 27vw"
+              sizes="(min-width: 760px) 240px, 30vw"
               className="featured-phone"
             />
           </div>
@@ -44,15 +55,14 @@ export default function Featured() {
                 <Tag key={tag} label={tag} />
               ))}
             </div>
-            <a
+            <Button
               href={featured.ctaHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="project-link"
+              external
+              tone="secondary"
+              arrow="up-right"
             >
-              Nisoineを{featured.ctaLabel}
-              <span aria-hidden="true">↗</span>
-            </a>
+              {`Nisoineを${featured.ctaLabel}`}
+            </Button>
           </div>
         </div>
       </Container>

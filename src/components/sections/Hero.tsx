@@ -14,19 +14,22 @@ export default function Hero() {
           <h1 className="hero-title" id="portfolio-title" lang="en">
             Developer
             <br />
-            Portfolio<span>.</span>
+            <span>Portfolio.</span>
           </h1>
           <p className="hero-description">
-            Webアプリ、モバイルアプリ、Steam向けゲームを
-            <br className="hero-break" />
-            企画から実装まで個人で開発しています。
+            Webアプリ、モバイルアプリ、<span>Steam向けゲームを</span>
+            <br />
+            企画から実装まで、一人で手がけています。
           </p>
           <div className="hero-actions">
-            <Button href="#works" arrow="↓">
+            <Button href="#works" arrow="down">
               制作物を見る
             </Button>
             <a className="text-link" href="#how-i-work">
-              開発について<span aria-hidden="true">↘</span>
+              開発について
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M4 4l12 12M5 16h11V5" />
+              </svg>
             </a>
           </div>
         </div>

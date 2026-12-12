@@ -10,6 +10,9 @@ export default function Footer() {
       <Container>
         <div className="split-section contact-panel">
           <div className="contact-heading">
+            <p className="section-kicker" lang="en">
+              Contact
+            </p>
             <h2 className="section-title">開発のご相談</h2>
             <p>
               開発のご依頼や技術的なご質問など、

@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import type { Work } from "@/data";
 import Lightbox from "./Lightbox";
@@ -105,28 +107,37 @@ export default function WorkGallery({ items }: { items: Work[] }) {
   return (
     <>
       <div className="gallery-heading">
-        <h2 id="gallery-heading">作品一覧</h2>
+        <div>
+          <p className="section-kicker" lang="en">
+            More projects
+          </p>
+          <h2 className="section-title" id="gallery-heading">
+            作品一覧
+          </h2>
+        </div>
         {items.length > 1 && (
           <div className="gallery-pager" hidden={selected === null}>
             <span className="gallery-count" aria-hidden="true">
               {number(active + 1)} <b>/</b> {number(items.length)}
             </span>
-            <button
-              type="button"
-              aria-label="前の作品"
-              disabled={active === 0}
+            <IconButton
+              label="前の作品"
+              variant="ghost"
+              icon={
+                <Icon icon="arrowUp" color="inherit" className="arrow-prev" />
+              }
+              isDisabled={active === 0}
               onClick={() => show((target.current ?? active) - 1)}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              aria-label="次の作品"
-              disabled={active === items.length - 1}
+            />
+            <IconButton
+              label="次の作品"
+              variant="ghost"
+              icon={
+                <Icon icon="arrowUp" color="inherit" className="arrow-next" />
+              }
+              isDisabled={active === items.length - 1}
               onClick={() => show((target.current ?? active) + 1)}
-            >
-              →
-            </button>
+            />
           </div>
         )}
       </div>
@@ -147,13 +158,18 @@ export default function WorkGallery({ items }: { items: Work[] }) {
                   }}
                 >
                   <span className="gallery-thumb">
-                    <Image src={work.thumbnail} alt="" fill sizes="72px" />
+                    <Image
+                      src={work.thumbnail}
+                      alt=""
+                      fill
+                      sizes="(min-width: 760px) 72px, 120px"
+                    />
                   </span>
                   <span className="gallery-name">
                     <WorkTitle work={work} />
                   </span>
                   <span aria-hidden="true" className="index-pointer">
-                    →
+                    <Icon icon="chevronRight" color="inherit" size="sm" />
                   </span>
                 </a>
               </li>
@@ -209,7 +225,10 @@ export default function WorkGallery({ items }: { items: Work[] }) {
                     sizes="(min-width: 1440px) 850px, (min-width: 760px) 61vw, 93vw"
                   />
                   <span aria-hidden="true" className="gallery-zoom">
-                    拡大 <span>⤢</span>
+                    <svg viewBox="0 0 20 20">
+                      <path d="M3 8V3h5m4 0h5v5m0 4v5h-5m-4 0H3v-5" />
+                    </svg>
+                    拡大
                   </span>
                 </a>
                 <div className="gallery-caption">

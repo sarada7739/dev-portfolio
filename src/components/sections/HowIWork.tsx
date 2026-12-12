@@ -10,6 +10,9 @@ export default function HowIWork() {
     >
       <Container className="split-section">
         <div className="about-heading">
+          <p className="section-kicker" lang="en">
+            How I work
+          </p>
           <h2 className="section-title" id="approach-heading">
             開発について
           </h2>

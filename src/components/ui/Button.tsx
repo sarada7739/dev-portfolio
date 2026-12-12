@@ -1,11 +1,12 @@
 "use client";
 
 import { Button as AstryxButton } from "@astryxdesign/core/Button";
+import { Icon } from "@astryxdesign/core/Icon";
 
 type ButtonProps = {
   href: string;
   children: string;
-  arrow?: "↓" | "→";
+  arrow: "down" | "up-right";
   tone?: "primary" | "secondary";
   external?: boolean;
 };
@@ -21,15 +22,18 @@ export default function Button({
     <AstryxButton
       href={href}
       label={children}
+      size="lg"
       variant={tone}
       target={external ? "_blank" : undefined}
       rel={external ? "noopener noreferrer" : undefined}
       className={`action-button action-${tone}`}
-    >
-      <span className="action-label">
-        {children}
-        {arrow ? <span aria-hidden="true">{arrow}</span> : null}
-      </span>
-    </AstryxButton>
+      endContent={
+        <Icon
+          icon={arrow === "down" ? "arrowDown" : "arrowUp"}
+          color="inherit"
+          className={arrow === "up-right" ? "arrow-diagonal" : undefined}
+        />
+      }
+    />
   );
 }

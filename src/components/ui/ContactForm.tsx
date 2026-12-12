@@ -2,16 +2,37 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { Button } from "@astryxdesign/core/Button";
+import { FieldStatus } from "@astryxdesign/core/FieldStatus";
+import { InternationalizationProvider } from "@astryxdesign/core/i18n";
+import { TextArea } from "@astryxdesign/core/TextArea";
+import { TextInput, type TextInputProps } from "@astryxdesign/core/TextInput";
 import { Turnstile } from "@marsidev/react-turnstile";
 import type { ContactInput } from "@/lib/contact-schema";
 
 type FieldErrors = Partial<Record<keyof ContactInput, string>>;
 type SubmitStatus = "idle" | "submitting" | "success" | "error";
 
+const formMessages = {
+  ja: {
+    "@astryx.field.required": "必須",
+    "@astryx.button.loading": "送信中です",
+  },
+};
+
+function fieldProps(message?: string) {
+  return {
+    containerClassName: "contact-field",
+    controlClassName: "contact-control",
+    isRequired: true,
+    size: "lg",
+    statusVariant: "detached",
+    status: message ? { type: "error", message } : undefined,
+  } satisfies Partial<TextInputProps>;
+}
+
 export default function ContactForm() {
-  const nameId = useId();
-  const emailId = useId();
-  const messageId = useId();
+  const verificationErrorId = useId();
   const turnstileRef = useRef<HTMLDivElement>(null);
   const submittingRef = useRef(false);
   const [showTurnstile, setShowTurnstile] = useState(false);
@@ -78,86 +99,75 @@ export default function ContactForm() {
 
   return (
     <div className="contact-form">
-      <form
-        onSubmit={handleSubmit}
-        onFocusCapture={() => setShowTurnstile(true)}
-        noValidate
-        className="flex flex-col gap-4"
-      >
-        <div className="contact-field">
-          <label htmlFor={nameId} className="text-small text-ink-soft">
-            お名前
-          </label>
-          <input
-            id={nameId}
-            type="text"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            className="rounded-card border border-line bg-card px-4 py-2 text-body text-ink focus:border-ink focus:outline-none"
-          />
-          {errors.name ? (
-            <p className="text-caption text-coral-text">{errors.name}</p>
-          ) : null}
-        </div>
-
-        <div className="contact-field">
-          <label htmlFor={emailId} className="text-small text-ink-soft">
-            メールアドレス
-          </label>
-          <input
-            id={emailId}
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            className="rounded-card border border-line bg-card px-4 py-2 text-body text-ink focus:border-ink focus:outline-none"
-          />
-          {errors.email ? (
-            <p className="text-caption text-coral-text">{errors.email}</p>
-          ) : null}
-        </div>
-
-        <div className="contact-field">
-          <label htmlFor={messageId} className="text-small text-ink-soft">
-            本文
-          </label>
-          <textarea
-            id={messageId}
+      <InternationalizationProvider locale="ja" overrides={formMessages}>
+        <form
+          onSubmit={handleSubmit}
+          onFocusCapture={() => setShowTurnstile(true)}
+          noValidate
+        >
+          <div className="contact-identity">
+            <TextInput
+              {...fieldProps(errors.name)}
+              label="お名前"
+              autoComplete="name"
+              value={name}
+              onChange={setName}
+            />
+            <TextInput
+              {...fieldProps(errors.email)}
+              label="メールアドレス"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={setEmail}
+            />
+          </div>
+          <TextArea
+            {...fieldProps(errors.message)}
+            label="本文"
+            autoComplete="off"
             rows={5}
             value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            className="rounded-card border border-line bg-card px-4 py-2 text-body text-ink focus:border-ink focus:outline-none"
+            onChange={setMessage}
           />
-          {errors.message ? (
-            <p className="text-caption text-coral-text">{errors.message}</p>
-          ) : null}
-        </div>
-
-        <div>
-          <div ref={turnstileRef} className="turnstile-slot">
-            {showTurnstile ? (
-              <Turnstile
-                siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
-                options={{ size: "compact" }}
-                onSuccess={setTurnstileToken}
-                onExpire={() => setTurnstileToken("")}
-              />
-            ) : null}
+          <div className="contact-actions">
+            <div
+              role="group"
+              aria-label="スパム対策の認証"
+              aria-describedby={
+                errors.turnstileToken ? verificationErrorId : undefined
+              }
+            >
+              <div ref={turnstileRef} className="turnstile-slot">
+                {showTurnstile ? (
+                  <Turnstile
+                    siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? ""}
+                    options={{ size: "compact" }}
+                    onSuccess={setTurnstileToken}
+                    onExpire={() => setTurnstileToken("")}
+                  />
+                ) : null}
+              </div>
+              {errors.turnstileToken ? (
+                <FieldStatus
+                  id={verificationErrorId}
+                  type="error"
+                  message={errors.turnstileToken}
+                  variant="detached"
+                />
+              ) : null}
+            </div>
+            <Button
+              type="submit"
+              label="送信する"
+              variant="primary"
+              isLoading={status === "submitting"}
+              className="action-button action-primary"
+            />
           </div>
-          {errors.turnstileToken ? (
-            <p className="mt-1 text-caption text-coral-text">
-              {errors.turnstileToken}
-            </p>
-          ) : null}
-        </div>
-
-        <button
-          type="submit"
-          disabled={status === "submitting"}
-          className="action-button action-primary"
-        >
-          送信する
-        </button>
-
+        </form>
+      </InternationalizationProvider>
+      <div role="status" aria-atomic="true">
         {status === "success" ? (
           <p className="text-small text-ink">
             お問い合わせを送信しました。返信をお待ちください。
@@ -168,7 +178,7 @@ export default function ContactForm() {
             送信できませんでした。時間をおいて、もう一度お試しください。
           </p>
         ) : null}
-      </form>
+      </div>
 
       <p className="privacy-notice">
         いただいた情報はお問い合わせへの返信にのみ使用します。送信時に

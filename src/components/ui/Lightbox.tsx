@@ -2,6 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { Icon } from "@astryxdesign/core/Icon";
+import { IconButton } from "@astryxdesign/core/IconButton";
 
 type LightboxProps = {
   src: string;
@@ -61,13 +63,11 @@ export default function Lightbox({ src, alt, open, onClose }: LightboxProps) {
         >
           {zoom ? "1×" : "2×"}
         </button>
-        <button
-          type="button"
+        <IconButton
           onClick={() => dialogRef.current?.close()}
-          aria-label="閉じる"
-        >
-          ×
-        </button>
+          icon={<Icon icon="close" color="inherit" />}
+          label="閉じる"
+        />
       </div>
       <div className="work-dialog-view" ref={viewport}>
         <div className="work-dialog-photo" data-zoom={zoom}>
