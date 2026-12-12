@@ -5,7 +5,7 @@
 なし
 
 ## 直前に完了
-T-048 Astryx 0.7.23で通常版とバージョン一覧のUIを改善。モバイルLighthouseは性能99・アクセシビリティ100・CLS 0。
+T-049 回廊版の壁・床・額の質感を改善。額に寄ったまま前後の作品へ移動でき、一覧に戻ると検索条件と位置を復元する。
 
 ## 次にやる
 T-016 フォーム失敗時に Turnstile をリセット。
@@ -14,7 +14,7 @@ T-016 フォーム失敗時に Turnstile をリセット。
 2026-12-13 の監査で本番依存の指摘は0件。high・critical は0件。開発依存に moderate 5件・low 1件。
 
 ## メモ
-- `/hall` は煙色の円環回廊。両壁の額から作品詳細を開く。作品一覧・検索・端末内の保存リストがあり、`/versions` から入室できる。モバイルLighthouseは性能100・アクセシビリティ100・CLS 0.0036。
+- `/hall` はアーチと灯りの映る床を備えた円環回廊。作品一覧・検索・端末内の保存リストがある。PCとスマホの192条件、36項目の操作を確認。モバイルLighthouse性能83・94・90（中央値90）、アクセシビリティ100、CLS 0.0066。記録は docs/reference/shots/t049-*。
 - `/3d` はページを開くと自動で回転する。動きを減らす設定では静止し、案内欄には「作品一覧へ」だけを表示する。自動開始版のモバイルLighthouseは性能91・アクセシビリティ100・CLS 0。
 - `/3d` は Three.js の観測機に作品を展示する。入口は通常版のヘッダーと `/versions`。作品パネルを選び、手前でもう一度押すと作品の詳細へ移動する。初期表示は実シーンの静止画。作品情報は静的HTMLでも閲覧できる。
 - T-043 は Chromium・WebKit の8条件35項目と320〜1440pxの19幅を確認。モバイルLighthouseは標準Chrome 158で性能94、アクセシビリティ100、CLS 0。計測環境による差と内訳は T-043 に記録。
@@ -29,7 +29,7 @@ T-016 フォーム失敗時に Turnstile をリセット。
 - Nisoineと7件の作品を掲載。末尾のAsaSiftは毎朝のニュースをDiscordに配信する。制作物は pnpm admin で編集し、ツールの「公開」は未pushコミットもまとめてpushする。
 - 作品一覧は /#works-all、各作品は /#project-<slug>。目次と横スワイプ、大判の実画像、2倍表示に対応。
 - 既存の公開URLは https://dev-portfolio.sarada7739.workers.dev 。GitHub sarada7739/dev-portfolio の main push で自動デプロイする。
-- 通常版のヘッダーから回廊・3D・アーケードへ移動できる。展示リンクは src/data/exhibitions.ts で /versions と共有。通常版の画像と検証結果は docs/reference/shots/t048-*。
+- 通常版のヘッダーから回廊・3D・アーケードへ移動できる。展示リンクは src/data/exhibitions.ts で /versions と共有。通常版のモバイルLighthouseは性能99・アクセシビリティ100・CLS 0。画像と検証結果は docs/reference/shots/t048-*。
 - 現行サイトはAstryx 0.7.23のButton・IconButton・入力欄と専用テーマを使用。日本語は端末標準、欧文は自前配信のGeist。テーマの再生成手順は docs/architecture.md。
 - フォームはcompact Turnstileを近接・フォーカス時に読み込み、検証スキーマを送信時に読み込む。模擬送信を確認し、実メール送信は未検証。
 - Runtime に RESEND_API_KEY / CONTACT_TO_EMAIL / TURNSTILE_SECRET_KEY、Builds に NEXT_PUBLIC_TURNSTILE_SITE_KEY。Resend送信元は onboarding@resend.dev。

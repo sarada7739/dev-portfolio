@@ -1,4 +1,4 @@
-import { CanvasTexture, SRGBColorSpace } from "three";
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 import { site } from "@/data";
 
 export type HallItem = { title: string; image: string; meta: string };
@@ -27,32 +27,126 @@ function texture(context: CanvasRenderingContext2D) {
   return map;
 }
 
-export function wallTexture(stops: [number, string][]) {
-  const ctx = surface(4, 256);
-  const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-  for (const [offset, color] of stops) gradient.addColorStop(offset, color);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 4, 256);
-  return texture(ctx);
+function addGrain(ctx: CanvasRenderingContext2D) {
+  const tile = surface(128, 128);
+  const noise = tile.createImageData(128, 128);
+  // 初期表示の静止画と移動後の床に同じ粒状感を残す。
+  let seed = 739;
+  for (let i = 0; i < noise.data.length; i += 4) {
+    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+    const tone = seed >>> 25;
+    noise.data[i] = noise.data[i + 1] = noise.data[i + 2] = tone;
+    noise.data[i + 3] = 16;
+  }
+  tile.putImageData(noise, 0, 0);
+  ctx.fillStyle = ctx.createPattern(tile.canvas, "repeat")!;
+  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
 }
 
-export function floorTexture(inside: number, outside: number) {
-  const ctx = surface(1024, 1024);
-  const inner = (512 * inside) / outside;
-  const gradient = ctx.createRadialGradient(512, 512, inner, 512, 512, 512);
-  gradient.addColorStop(0, "#16141a");
-  gradient.addColorStop(0.55, "#1f1d24");
-  gradient.addColorStop(1, "#18161c");
+function repeating(ctx: CanvasRenderingContext2D) {
+  const map = texture(ctx);
+  map.wrapS = RepeatWrapping;
+  return map;
+}
+
+export function wallTexture(stops: [number, string][]) {
+  const ctx = surface(384, 768);
+  const gradient = ctx.createLinearGradient(0, 0, 0, 768);
+  for (const [offset, color] of stops) gradient.addColorStop(offset, color);
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 1024, 1024);
-  // 壁際の目地を薄く残し、曲がっていく床の輪郭を見せる。
-  ctx.strokeStyle = "rgba(195,174,143,.15)";
-  ctx.lineWidth = 0.8;
-  for (const radius of [inner + 8, 502]) {
-    ctx.beginPath();
-    ctx.arc(512, 512, radius, 0, 2 * Math.PI);
-    ctx.stroke();
+  ctx.fillRect(0, 0, 384, 768);
+
+  const sides = ctx.createLinearGradient(0, 0, 384, 0);
+  sides.addColorStop(0, "#09070d77");
+  sides.addColorStop(0.22, "#0b091000");
+  sides.addColorStop(0.78, "#0b091000");
+  sides.addColorStop(1, "#09070d77");
+  ctx.fillStyle = sides;
+  ctx.fillRect(0, 0, 384, 768);
+  // 壁の曲面を分断しないよう、額間の縦枠は細い陰影だけで立ち上げる。
+  for (const x of [12, 371]) {
+    ctx.fillStyle = "#09070d70";
+    ctx.fillRect(x, 256, 2, 480);
+    ctx.fillStyle = "#ebc69329";
+    ctx.fillRect(x - 1, 256, 1, 480);
   }
+  for (const y of [243, 254, 736]) {
+    ctx.fillStyle = "#0e0c1466";
+    ctx.fillRect(0, y, 384, 6);
+    ctx.fillStyle = "#dbb57755";
+    ctx.fillRect(0, y, 384, 1);
+  }
+  ctx.beginPath();
+  ctx.moveTo(35, 719);
+  ctx.lineTo(35, 354);
+  ctx.bezierCurveTo(35, 254, 349, 254, 349, 354);
+  ctx.lineTo(349, 719);
+  ctx.closePath();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#100d1566";
+  ctx.stroke();
+  ctx.translate(0, 1);
+  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = "#deb57a48";
+  ctx.stroke();
+  ctx.resetTransform();
+  addGrain(ctx);
+  return repeating(ctx);
+}
+
+export function floorTexture() {
+  const ctx = surface(384, 384);
+  const gradient = ctx.createLinearGradient(0, 0, 0, 384);
+  gradient.addColorStop(0, "#100e15");
+  gradient.addColorStop(0.16, "#19171f");
+  gradient.addColorStop(1, "#1f1d24");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 384, 384);
+  ctx.fillStyle = "#0e0c13ad";
+  for (const x of [0, 192]) ctx.fillRect(x, 0, 1.5, 384);
+  for (const y of [192, 383]) ctx.fillRect(0, y, 384, 1.5);
+
+  // 磨いた床に残る反射は照明の真下から回廊中央へ向けてぼかす。
+  ctx.save();
+  ctx.translate(192, 83);
+  ctx.scale(0.56, 1);
+  const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 286);
+  light.addColorStop(0, "#ffcc8370");
+  light.addColorStop(0.28, "#eda15d3d");
+  light.addColorStop(0.7, "#db8c5313");
+  light.addColorStop(1, "#d1975e00");
+  ctx.fillStyle = light;
+  ctx.fillRect(-286, -83, 572, 370);
+  ctx.restore();
+  for (const [y, thickness] of [
+    [55, 1.5],
+    [62, 3],
+  ]) {
+    ctx.fillStyle = "#cba56880";
+    ctx.fillRect(0, y, 384, thickness);
+    ctx.fillStyle = "#13101ab3";
+    ctx.fillRect(0, y + thickness, 384, 1);
+  }
+  addGrain(ctx);
+  return repeating(ctx);
+}
+
+export function brassTexture() {
+  const ctx = surface(568, 756);
+  // 画面上で細くなる額の面取りは、形状を増やさずに色の帯で表現する。
+  const gradient = ctx.createLinearGradient(0, 0, 102, 756);
+  gradient.addColorStop(0, "#ffda8a");
+  gradient.addColorStop(0.24, "#bb8039");
+  gradient.addColorStop(0.67, "#876038");
+  gradient.addColorStop(1, "#dcac60");
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 568, 756);
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = "#ffffc88c";
+  ctx.strokeRect(1, 1, 566, 754);
+  ctx.strokeRect(10, 10, 548, 736);
+  ctx.strokeStyle = "#533118cf";
+  ctx.strokeRect(5, 5, 558, 746);
   return texture(ctx);
 }
 
@@ -84,12 +178,11 @@ export function lightTexture() {
 }
 
 export function shadowTexture() {
-  const ctx = surface(64, 64);
-  const gradient = ctx.createRadialGradient(32, 32, 8, 32, 32, 32);
-  gradient.addColorStop(0, "rgba(0,0,0,.5)");
-  gradient.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 64, 64);
+  const ctx = surface(192, 256);
+  ctx.fillStyle = "#0b080edb";
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = "#08060b";
+  ctx.fillRect(17, 16, 158, 224);
   return texture(ctx);
 }
 

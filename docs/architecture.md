@@ -57,6 +57,8 @@ docs/
 
 ## バージョン一覧
 - 通常版の展示メニューと `/versions` は `src/data/exhibitions.ts` から回廊版 `/hall`、3D展示版 `/3d`、アーケード版 `/arcade` を表示する。`/versions` では保存済みの `/editions/classic`、`/editions/neon` を別の段に並べる。
+- 回廊は `HallExperience` が鑑賞中の作品、一覧の検索と復帰位置を管理する。`createHallScene` はカメラと額の選択を担当。額に寄った状態で前後に進むと、同じ壁の近い額を優先する。保存するのは端末内の作品IDだけ。
+- 回廊の壁・床・額の質感は初期化時にCanvasで描き、Three.jsのメッシュ間で共有する。シーンの見た目を変えたら、動きを減らす設定で静止したCanvasを1440×900と390×844で取得し、`public/images/hall/gallery.webp` と `gallery-portrait.webp` を更新する。
 - アーケード版の作品選択は通常版と同じ `featured.json` と `works.json` を参照する。問い合わせは通常版の `/#contact` へ案内する。
 - `public/editions` のHTMLとCSSはクラシック版（456d740）とネオン版（0113f86）のホームを静的に保存したもの。写真と拡大画像も各コミットのデータから取り出し、同じ内容の画像を共有する。
 - 過去版のページ内リンクと画像拡大は独立して動く。問い合わせは最新版へ案内する。作品編集ツールの変更は現行ページに反映する。

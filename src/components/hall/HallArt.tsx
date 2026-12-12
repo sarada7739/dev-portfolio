@@ -19,20 +19,51 @@ export function HallArt({
         {item.image && <Image src={item.image} alt="" fill sizes={sizes} />}
       </span>
       <span className="hall-print-number">N° {serial(index)}</span>
-      <span className="hall-print-title">{item.title}</span>
+      <span className="hall-print-title" data-long={item.title.length > 10}>
+        {item.title}
+      </span>
     </span>
   );
 }
 
 type IconName =
-  "lantern" | "bookmark" | "search" | "versions" | "close" | "arrow" | "remove";
+  | "lantern"
+  | "bookmark"
+  | "search"
+  | "versions"
+  | "close"
+  | "arrow"
+  | "remove"
+  | "gallery"
+  | "list"
+  | "expand"
+  | "mouse"
+  | "spark";
 export function Icon({ name }: { name: IconName }) {
   const paths = {
     lantern: (
       <>
-        <path d="m7 7 5-4 5 4M5.5 8.5h13L17 19l-5 2-5-2zM9 9l1 9m5-9-1 9M6.5 19h11" />
-        <path d="M10 4V3a2 2 0 0 1 4 0v1" />
+        <path d="M10 4a2 2 0 1 1 4 0M4 8l8-4 8 4H4Zm1 1 2.5 10h9L19 9M6.5 19h11L12 22z" />
+        <path d="m12 9.5 2 5-2 3.5-2-3.5z" fill="currentColor" stroke="none" />
       </>
+    ),
+    gallery: (
+      <path d="M2 8l10-5 10 5H2Zm3 3v7m4.6-7v7m4.8-7v7m4.6-7v7M2 21h20" />
+    ),
+    list: <path d="M8 5h13M8 12h13M8 19h13M3 5h.7M3 12h.7M3 19h.7" />,
+    expand: <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6" />,
+    mouse: (
+      <>
+        <rect x="5" y="2" width="14" height="20" rx="7" />
+        <path d="M12 6v4" />
+      </>
+    ),
+    spark: (
+      <path
+        d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z"
+        fill="currentColor"
+        stroke="none"
+      />
     ),
     bookmark: <path d="M6 3.5h12v17l-6-4.1-6 4.1z" />,
     search: (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@astryxdesign/core/Button";
 import Image from "next/image";
 import { useLayoutEffect, useRef, useState } from "react";
 import { HallArt, Icon, serial, type HallItem } from "./HallArt";
@@ -9,31 +10,46 @@ export type OpenWork = (index: number, from?: DOMRect) => void;
 export function WorkCard({
   item,
   index,
+  saved,
   onOpen,
 }: {
   item: HallItem;
   index: number;
+  saved?: boolean;
   onOpen: OpenWork;
 }) {
   return (
     <button
       className="hall-card"
+      data-work={index}
       onClick={(event) =>
         onOpen(
           index,
           event.currentTarget
-            .querySelector(".hall-art")
+            .querySelector(".hall-card-image")
             ?.getBoundingClientRect(),
         )
       }
     >
-      <HallArt
-        item={item}
-        index={index}
-        sizes="(max-width: 819px) 44vw, 17vw"
-      />
+      <span className="hall-card-image">
+        {item.image && (
+          <Image
+            src={item.image}
+            fill
+            alt=""
+            sizes="(max-width: 640px) 44vw, 24vw"
+          />
+        )}
+        {saved && (
+          <span className="hall-saved-flag" aria-label="保存済み">
+            <Icon name="bookmark" />
+          </span>
+        )}
+      </span>
+      <span className="hall-card-meta">
+        N° {serial(index)} <span>{item.meta}</span>
+      </span>
       <span className="hall-card-title">{item.title}</span>
-      <span className="hall-card-meta">{item.meta}</span>
     </button>
   );
 }
@@ -43,7 +59,7 @@ type DetailProps = {
   index: number;
   from?: DOMRect;
   author: string;
-  saved: boolean;
+  savedIds: string[];
   onOpen: OpenWork;
   onSave: () => void;
   onGallery: () => void;
@@ -55,13 +71,14 @@ export function WorkDetail({
   index,
   from,
   author,
-  saved,
+  savedIds,
   onOpen,
   onSave,
   onGallery,
   onList,
 }: DetailProps) {
   const item = items[index];
+  const saved = savedIds.includes(item.id);
   const [original, setOriginal] = useState(false);
   const destination = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -117,27 +134,9 @@ export function WorkDetail({
               />
             )}
           </div>
-          <div className="hall-meta hall-detail-delayed">
-            <span>
-              {serial(index)} / {String(items.length).padStart(2, "0")}
-            </span>
-            <button onClick={onGallery}>
-              <Icon name="lantern" /> 回廊で見る
-            </button>
-            <button onClick={onList}>作品一覧</button>
-          </div>
-        </div>
-        <div className="hall-detail-copy hall-detail-delayed">
-          <p className="hall-micro">PROJECT N° {serial(index)}</p>
-          <h2 id="hall-detail-title" ref={heading} tabIndex={-1}>
-            {item.title}
-          </h2>
-          <p className="hall-author">{author}</p>
-          <p className="hall-description">{item.description}</p>
-          <p className="hall-date">{item.meta}</p>
           {item.fullImage && (
             <fieldset className="hall-choices">
-              <legend>作品画像</legend>
+              <legend className="sr-only">作品画像</legend>
               <button
                 aria-pressed={!original}
                 onClick={() => setOriginal(false)}
@@ -147,13 +146,46 @@ export function WorkDetail({
               <button aria-pressed={original} onClick={() => setOriginal(true)}>
                 {item.feature ? "アプリ画面" : "オリジナル画像"}
               </button>
+              <a
+                href={item.fullImage}
+                aria-label="作品画像を大きく見る（新しいタブ）"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Icon name="expand" />
+              </a>
             </fieldset>
           )}
-          <div className="hall-detail-actions">
-            <button className="hall-primary" onClick={onSave}>
-              <Icon name="bookmark" />
-              {saved ? "保存リストを見る" : "作品を保存する"}
+        </div>
+        <div className="hall-detail-copy hall-detail-delayed">
+          <div className="hall-meta">
+            <button onClick={onList}>
+              <Icon name="list" /> 作品一覧
             </button>
+            <button onClick={onGallery}>
+              <Icon name="lantern" /> 回廊で見る
+            </button>
+          </div>
+          <p className="hall-micro">
+            <Icon name="spark" /> Project N° {serial(index)} /{" "}
+            {String(items.length).padStart(2, "0")}
+          </p>
+          <h2 id="hall-detail-title" ref={heading} tabIndex={-1}>
+            {item.title}
+          </h2>
+          <p className="hall-author">
+            {author}
+            <span className="hall-date">{item.meta}</span>
+          </p>
+          <p className="hall-description">{item.description}</p>
+          <div className="hall-detail-actions">
+            <Button
+              className="hall-primary"
+              variant="primary"
+              onClick={onSave}
+              icon={<Icon name="bookmark" />}
+              label={saved ? "保存リストを見る" : "作品を保存する"}
+            />
             {item.href && item.href !== "#" && (
               <a href={item.href} target="_blank" rel="noopener noreferrer">
                 作品サイト ↗
@@ -189,13 +221,14 @@ export function WorkDetail({
       </div>
       {!!related.length && (
         <div className="hall-related hall-detail-delayed">
-          <h3>MORE FROM THE HALL</h3>
+          <h3 lang="en">More from the Hall</h3>
           <div>
             {related.map((n) => (
               <WorkCard
                 key={items[n].id}
                 item={items[n]}
                 index={n}
+                saved={savedIds.includes(items[n].id)}
                 onOpen={onOpen}
               />
             ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import { HallArt, Icon, type HallItem } from "./HallArt";
 
 const key = "haunted-hall.saved.v1";
@@ -54,6 +55,7 @@ type Props = {
   saved: string[];
   onRemove: (id: string) => void;
   onOpen: (index: number) => void;
+  onList: () => void;
   onClose: () => void;
 };
 export default function HallSaved({
@@ -61,6 +63,7 @@ export default function HallSaved({
   saved,
   onRemove,
   onOpen,
+  onList,
   onClose,
 }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -99,14 +102,26 @@ export default function HallSaved({
     >
       <div className="hall-drawer-inner">
         <header>
-          <h2 id="hall-saved-title">SAVED WORKS</h2>
-          <button aria-label="保存リストを閉じる" onClick={close}>
-            <Icon name="close" />
-          </button>
+          <h2 id="hall-saved-title" lang="en">
+            Saved Works
+          </h2>
+          <IconButton
+            label="保存リストを閉じる"
+            variant="ghost"
+            onClick={close}
+            icon={<Icon name="close" />}
+          />
         </header>
         <div className="hall-drawer-items">
           {!saved.length && (
-            <p className="hall-drawer-empty">保存した作品はありません。</p>
+            <div className="hall-drawer-empty">
+              <Icon name="bookmark" />
+              <p>保存した作品はありません。</p>
+              <p>気になる作品を詳細画面から保存できます。</p>
+              <button onClick={onList}>
+                作品一覧を見る <Icon name="arrow" />
+              </button>
+            </div>
           )}
           {saved.map((id) => {
             const index = items.findIndex((item) => item.id === id);
@@ -124,18 +139,18 @@ export default function HallSaved({
                     <small>{item.meta}</small>
                   </span>
                 </button>
-                <button
-                  aria-label={`${item.title}の保存を解除`}
+                <IconButton
+                  label={`${item.title}の保存を解除`}
+                  variant="ghost"
                   onClick={() => onRemove(id)}
-                >
-                  <Icon name="remove" />
-                </button>
+                  icon={<Icon name="remove" />}
+                />
               </div>
             );
           })}
         </div>
         <footer>
-          <span>保存した作品</span>
+          <span>この端末に保存した作品</span>
           <b>{saved.length} 件</b>
         </footer>
       </div>

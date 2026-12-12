@@ -9,6 +9,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
+  RingGeometry,
   Vector3,
   type BufferGeometry,
   type Material,
@@ -16,6 +17,7 @@ import {
   type Texture,
 } from "three";
 import {
+  brassTexture,
   exhibitTextures,
   floorTexture,
   lightTexture,
@@ -85,7 +87,6 @@ export async function buildRoom(
   const plane = (w: number, h: number) => new PlaneGeometry(w, h);
   const brass = new MeshBasicMaterial({ color: "#b8893e" });
   const darkBrass = new MeshBasicMaterial({ color: "#664923" });
-  const lightBrass = new MeshBasicMaterial({ color: "#f1ca83" });
   const surfaceMaps: Texture[] = [];
   function mapped(map: Texture, transparent = false) {
     surfaceMaps.push(map);
@@ -121,20 +122,48 @@ export async function buildRoom(
     ),
   );
   innerWall.position.y = wallHeight / 2;
+  // 円柱のUVは正のZ軸から始まるため、額の基準である正のX軸へ揃える。
+  for (const [wall, row] of [
+    [outerWall, outer],
+    [innerWall, inner],
+  ] as const) {
+    const map = wall.material.map!;
+    map.repeat.x = row.length;
+    map.offset.x = (row[0].outer ? 0.5 : 0) - row.length / 4;
+    map.anisotropy = Math.min(4, anisotropy);
+  }
   scene.add(outerWall, innerWall);
   await yieldToBrowser(signal);
-  const floor = new Mesh(
-    new CircleGeometry(outerRadius, 160),
-    mapped(floorTexture(innerRadius, outerRadius)),
-  );
-  floor.rotation.x = -Math.PI / 2;
+  const center = (innerRadius + outerRadius) / 2;
+  const stone = floorTexture();
+  stone.anisotropy = Math.min(8, anisotropy);
+  const floorMaterial = mapped(stone);
+  // 壁ごとに額の間隔が違うため、床の左右でそれぞれ一灯分の反射を繰り返す。
+  for (const row of [outer, inner]) {
+    const outside = row[0].outer;
+    const segments = 288;
+    const ring = new RingGeometry(
+      outside ? center : innerRadius - 0.03,
+      outside ? outerRadius + 0.03 : center,
+      segments,
+    );
+    const uv = ring.attributes.uv;
+    for (let i = 0; i <= segments; i++) {
+      const u = (i / segments) * row.length + (outside ? 0.5 : 0);
+      uv.setXY(i, u, outside ? 0 : 1);
+      uv.setXY(i + segments + 1, u, outside ? 1 : 0);
+    }
+    const floor = new Mesh(ring, floorMaterial);
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+  }
   const ceiling = new Mesh(
     new CircleGeometry(outerRadius, 160),
     new MeshBasicMaterial({ color: "#211e26", side: BackSide }),
   );
   ceiling.position.y = wallHeight;
   ceiling.rotation.x = -Math.PI / 2;
-  scene.add(floor, ceiling);
+  scene.add(ceiling);
   await yieldToBrowser(signal);
 
   // 巾木の二段の縁は、暗い壁と床が接する曲線だけを拾う。
@@ -192,7 +221,7 @@ export async function buildRoom(
     frames,
     plane(printWidth * 1.25, printHeight * 1.18),
     mapped(shadowTexture(), true),
-    0.05,
+    0.018,
     printCenterY - 0.06,
     0.012,
   ).renderOrder = 2;
@@ -214,8 +243,8 @@ export async function buildRoom(
   );
   batch(
     frames,
-    plane(printWidth + 0.017, printHeight + 0.017),
-    lightBrass,
+    plane(printWidth + 0.062, printHeight + 0.062),
+    mapped(brassTexture()),
     0,
     printCenterY,
     0.087,
@@ -233,8 +262,8 @@ export async function buildRoom(
   batch(frames, new BoxGeometry(0.4, 0.037, 0.07), brass, 0, lampY, 0.14);
   batch(
     frames,
-    plane(0.37, 0.009),
-    new MeshBasicMaterial({ color: "#f6d39d" }),
+    plane(0.37, 0.012),
+    new MeshBasicMaterial({ color: "#fff0bb" }),
     0,
     lampY - 0.014,
     0.177,
@@ -274,6 +303,7 @@ export async function buildRoom(
   scene.updateMatrixWorld(true);
   return {
     outer,
+    inner,
     walls: [outerWall, innerWall],
     printMeshes,
     frameLookup,

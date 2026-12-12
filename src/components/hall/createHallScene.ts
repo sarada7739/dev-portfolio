@@ -29,7 +29,7 @@ import { yieldToBrowser, type HallItem } from "./hallTextures";
 type Callbacks = {
   onFocus: (index: number | null) => void;
   onOpen: (index: number, rect: DOMRect) => void;
-  onHover: (point: { x: number; y: number } | null) => void;
+  onHover: (point: { x: number; y: number; index: number } | null) => void;
   onReady: () => void;
   onFail: () => void;
 };
@@ -106,7 +106,7 @@ export function createHallScene(
   let focused: Frame | null = null;
   let gesture: Gesture | null = null;
   let lastPointer: { x: number; y: number } | null = null;
-  let hover: { x: number; y: number } | null = null;
+  let hover: Parameters<Callbacks["onHover"]>[0] = null;
   let active = true;
   let dead = false;
   let failed = false;
@@ -229,8 +229,13 @@ export function createHallScene(
       };
     });
   }
-  function setHover(point: { x: number; y: number } | null) {
-    if (hover?.x === point?.x && hover?.y === point?.y) return;
+  function setHover(point: typeof hover) {
+    if (
+      hover?.x === point?.x &&
+      hover?.y === point?.y &&
+      hover?.index === point?.index
+    )
+      return;
     hover = point;
     callbacks.onHover(point);
   }
@@ -239,14 +244,13 @@ export function createHallScene(
       setHover(null);
       return;
     }
-    if (small.matches && focused && !glide) {
-      const box = screenRect(focused);
-      setHover({ x: box.x + 0.5 * box.width, y: box.y + 0.55 * box.height });
-      return;
-    }
     const hit = lastPointer && pick(lastPointer.x, lastPointer.y);
     canvas.style.cursor = hit ? "pointer" : "grab";
-    setHover(hit && hit === focused && !glide ? lastPointer : null);
+    setHover(
+      hit && lastPointer && !focused && !glide
+        ? { ...lastPointer, index: hit.index }
+        : null,
+    );
   }
   function render(time: number) {
     frameRequest = 0;
@@ -341,7 +345,12 @@ export function createHallScene(
       pendingFocus = index;
       return;
     }
-    const copies = room.outer.filter((frame) => frame.index === index);
+    // 連続鑑賞では壁をまたいでカメラが反転しないよう、同じ壁の近い額を優先する。
+    const sameWall = focused && !focused.outer ? room.inner : room.outer;
+    const nearby = sameWall.filter((frame) => frame.index === index);
+    const copies = nearby.length
+      ? nearby
+      : room.outer.filter((frame) => frame.index === index);
     if (!copies.length) return;
     focusFrame(
       copies.reduce((nearest, frame) =>

@@ -4,12 +4,15 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
+import { Button } from "@astryxdesign/core/Button";
+import { IconButton } from "@astryxdesign/core/IconButton";
 import Image from "next/image";
 import Link from "next/link";
-import { Icon, type HallItem } from "./HallArt";
+import { Icon, serial, type HallItem } from "./HallArt";
 import { WorkCard, WorkDetail } from "./HallCatalogue";
 import HallSaved, { useSavedWorks } from "./HallSaved";
 import type { createHallScene } from "./createHallScene";
@@ -36,25 +39,13 @@ export default function HallExperience({ items, author }: Props) {
   const search = useRef<HTMLInputElement>(null);
   const listTitle = useRef<HTMLHeadingElement>(null);
   const brand = useRef<HTMLButtonElement>(null);
-  const title = useRef<HTMLHeadingElement>(null);
   const triggerFocus = useRef(false);
-  const lastIndex = useRef(0);
   const desiredFocus = useRef<number | null>(null);
-  useEffect(() => {
-    const heading = title.current;
-    if (!heading) return;
-    const measure = () =>
-      heading.parentElement?.style.setProperty(
-        "--headline-width",
-        heading.getBoundingClientRect().width + "px",
-      );
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(heading);
-    return () => observer.disconnect();
-  }, []);
+  const list = useRef<HTMLElement>(null);
+  const restore = useRef<{ top: number; index: number } | null>(null);
+  const count = String(items.length).padStart(2, "0");
   const openWork = useCallback((index: number, from?: DOMRect) => {
-    lastIndex.current = index;
+    if (list.current) restore.current = { top: list.current.scrollTop, index };
     setDetail({ index, from });
     setScreen("detail");
     setDrawer(false);
@@ -70,6 +61,7 @@ export default function HallExperience({ items, author }: Props) {
   useEffect(() => {
     let cancelled = false;
     let frame = 0;
+    let tipInset = 0;
     const fail = () => {
       if (!cancelled) setFailed(true);
     };
@@ -81,7 +73,6 @@ export default function HallExperience({ items, author }: Props) {
           onFocus: (index) => {
             if (cancelled) return;
             setFocus(index);
-            if (index !== null) lastIndex.current = index;
           },
           onOpen: openWork,
           onReady: () => {
@@ -95,7 +86,16 @@ export default function HallExperience({ items, author }: Props) {
             if (!pill.current) return;
             pill.current.dataset.visible = String(!!pos);
             if (!pos) return;
-            pill.current.style.left = pos.x + "px";
+            const label = serial(pos.index) + "  /  " + items[pos.index].title;
+            if (pill.current.textContent !== label) {
+              pill.current.textContent = label;
+              tipInset = pill.current.offsetWidth / 2 + 10;
+            }
+            pill.current.style.left =
+              Math.max(
+                tipInset,
+                Math.min(pos.x, window.innerWidth - tipInset),
+              ) + "px";
             pill.current.style.top = pos.y + "px";
           },
         });
@@ -125,34 +125,48 @@ export default function HallExperience({ items, author }: Props) {
     if (scene.current) syncScene(scene.current);
   }, [screen, drawer]);
 
-  useEffect(() => {
-    if (screen === "list") {
-      if (triggerFocus.current) search.current?.focus();
-      else listTitle.current?.focus({ preventScroll: true });
-      triggerFocus.current = false;
-    }
+  useLayoutEffect(() => {
+    if (screen !== "list") return;
+    if (triggerFocus.current) search.current?.focus();
+    else if (restore.current && list.current) {
+      const { top, index } = restore.current;
+      list.current.scrollTop = top;
+      const card = list.current.querySelector<HTMLButtonElement>(
+        `[data-work="${index}"]`,
+      );
+      (card ?? listTitle.current)?.focus({ preventScroll: true });
+    } else listTitle.current?.focus({ preventScroll: true });
+    restore.current = null;
+    triggerFocus.current = false;
   }, [screen]);
 
   function showList(focusSearch = false) {
-    triggerFocus.current = focusSearch;
-    if (!focusSearch) setQuery("");
-    setScreen("list");
     setDrawer(false);
-    if (focusSearch) search.current?.focus();
+    if (screen === "list") {
+      if (focusSearch) search.current?.focus();
+      else list.current?.scrollTo({ top: 0 });
+      return;
+    }
+    triggerFocus.current = focusSearch;
+    if (!restore.current) setQuery("");
+    setScreen("list");
   }
   function showGallery() {
-    if (failed && screen !== "gallery") {
-      setScreen("gallery");
-    } else if (screen !== "gallery") {
-      desiredFocus.current = lastIndex.current;
-      setScreen("gallery");
-    } else scene.current?.back();
+    if (screen === "detail" && !failed) desiredFocus.current = detail.index;
+    if (screen === "gallery") scene.current?.back();
+    restore.current = null;
+    setScreen("gallery");
     setDrawer(false);
     brand.current?.focus({ preventScroll: true });
   }
+  const selected = failed ? null : focus;
   function step(direction: number) {
-    if (scene.current && !failed) scene.current.step(direction);
-    else if (failed) showList();
+    if (failed) showList();
+    else if (selected !== null)
+      scene.current?.focus(
+        (selected + direction + items.length) % items.length,
+      );
+    else scene.current?.step(direction);
   }
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     if (drawer || event.defaultPrevented || event.isComposing) return;
@@ -162,7 +176,8 @@ export default function HallExperience({ items, author }: Props) {
       return;
     }
     if (event.key === "Escape") {
-      if (screen !== "gallery") showGallery();
+      if (screen === "detail" && restore.current) showList();
+      else if (screen !== "gallery") showGallery();
       else scene.current?.back();
       return;
     }
@@ -200,10 +215,10 @@ export default function HallExperience({ items, author }: Props) {
   const toggle = (active: "gallery" | "list") => (
     <div className="hall-toggle" role="group" aria-label="展示方法">
       <button aria-pressed={active === "gallery"} onClick={showGallery}>
-        GALLERY
+        <Icon name="gallery" /> Gallery
       </button>
       <button aria-pressed={active === "list"} onClick={() => showList()}>
-        LIST
+        <Icon name="list" /> {failed ? "作品一覧" : "List"}
       </button>
     </div>
   );
@@ -212,6 +227,7 @@ export default function HallExperience({ items, author }: Props) {
       className="hall"
       data-screen={screen}
       data-ready={ready}
+      data-focused={selected !== null}
       data-failed={failed}
     >
       <button className="hall-skip" onClick={() => showList()}>
@@ -228,8 +244,18 @@ export default function HallExperience({ items, author }: Props) {
           {author}
         </button>
         <nav aria-label="展示・作者">
-          <button onClick={showGallery}>Index</button>
-          <button onClick={() => showList()}>Works</button>
+          <button
+            aria-current={screen === "gallery" ? "page" : undefined}
+            onClick={showGallery}
+          >
+            Gallery
+          </button>
+          <button
+            aria-current={screen !== "gallery" ? "page" : undefined}
+            onClick={() => showList()}
+          >
+            Works
+          </button>
           <Link href="/#how-i-work" prefetch={false}>
             About
           </Link>
@@ -242,24 +268,33 @@ export default function HallExperience({ items, author }: Props) {
             className="hall-search-button"
             onClick={() => showList(true)}
             aria-label="作品を検索"
+            aria-keyshortcuts="Control+K Meta+K"
+            title="作品を検索（Ctrl+K / ⌘K）"
           >
             <Icon name="search" />
-            <span>Search works…</span>
-            <kbd>⌘K</kbd>
+            <span>作品を検索</span>
           </button>
-          <a className="hall-tool" href="/versions" aria-label="バージョン一覧">
-            <Icon name="versions" />
-          </a>
-          <button
+          <IconButton
             className="hall-tool"
-            onClick={() => setDrawer(true)}
-            aria-label={`保存リストを開く（${knownSaved.length}件）`}
-          >
-            <Icon name="bookmark" />
+            href="/versions"
+            label="バージョン一覧"
+            icon={<Icon name="versions" />}
+            variant="ghost"
+          />
+          <div className="hall-bookmarks">
+            <IconButton
+              className="hall-tool"
+              icon={<Icon name="bookmark" />}
+              variant="ghost"
+              onClick={() => setDrawer(true)}
+              label={`保存リストを開く（${knownSaved.length}件）`}
+            />
             {!!knownSaved.length && (
-              <span className="hall-badge">{knownSaved.length}</span>
+              <span aria-hidden="true" className="hall-badge">
+                {knownSaved.length}
+              </span>
             )}
-          </button>
+          </div>
         </div>
       </header>
       <div
@@ -285,104 +320,133 @@ export default function HallExperience({ items, author }: Props) {
         <div className="hall-canvas" ref={host} aria-hidden="true" />
         <div className="hall-veil" aria-hidden="true" />
         <div className="hall-gui">
-          <div className="hall-arrows">
-            <button aria-label="回廊を戻る" onClick={() => step(-1)}>
-              <Icon name="arrow" />
-            </button>
-            <button aria-label="回廊を進む" onClick={() => step(1)}>
-              <Icon name="arrow" />
-            </button>
-          </div>
-          <div className="hall-hint">
-            <p>
-              <span>
-                {failed
-                  ? "Explore the collection in List view"
-                  : focus === null
-                    ? "Scroll or drag to walk round"
-                    : "Click the work to open it"}
-              </span>
-            </p>
-            <p>
-              <span>
-                {failed
-                  ? "Select a project to see its details"
-                  : focus === null
-                    ? "Click a work to look closer"
-                    : "Esc or click away to step back"}
-              </span>
-            </p>
-          </div>
-          {toggle("gallery")}
           <div className="hall-caption">
-            <p className="hall-kicker">
-              <span>YOU ARE WALKING PAST</span>
-            </p>
-            <div className="hall-title-row">
-              <h1 lang="en" ref={title}>
-                <span>HAUNTED</span> <span>HALL</span>
-              </h1>
-              <button className="hall-enter" onClick={() => showList()}>
-                <span>
-                  ENTER THE COLLECTION <Icon name="arrow" />
-                </span>
-              </button>
-            </div>
+            {selected === null ? (
+              <>
+                <p className="hall-kicker" lang="en">
+                  <Icon name="spark" /> Project Collection <span>/</span>{" "}
+                  {count} Works
+                </p>
+                <h1 lang="en">
+                  <span>Haunted</span> <span>Hall</span>
+                </h1>
+              </>
+            ) : (
+              <div className="hall-focus" aria-live="polite">
+                <p className="hall-kicker">
+                  <Icon name="spark" /> N° {serial(selected)} <span>/</span>{" "}
+                  {count}
+                </p>
+                <h1>{items[selected].title}</h1>
+                <div className="hall-focus-actions">
+                  <Button
+                    className="hall-focus-open"
+                    label="詳細を見る"
+                    endContent={<Icon name="arrow" />}
+                    variant="primary"
+                    onClick={() => openWork(selected)}
+                  />
+                  <button className="hall-retreat" onClick={showGallery}>
+                    回廊に戻る
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
-          {focus !== null && (
-            <button
-              className="hall-skip hall-open-key"
-              onClick={() => openWork(focus)}
-            >
-              {items[focus].title}の詳細を開く
-            </button>
-          )}
+          <div className="hall-controls">
+            {selected === null && (
+              <p className="hall-hint">
+                {failed ? (
+                  "作品一覧から展示をご覧ください"
+                ) : (
+                  <>
+                    <Icon name="mouse" />
+                    <span className="hall-desktop-hint">スクロールで移動</span>
+                    <span className="hall-touch-hint">スワイプで移動</span>
+                    <span className="hall-divider" aria-hidden="true" />
+                    <span>額を選んで作品に近づく</span>
+                  </>
+                )}
+              </p>
+            )}
+            {!failed && (
+              <div className="hall-arrows">
+                <IconButton
+                  label={selected === null ? "回廊を戻る" : "前の作品"}
+                  icon={<Icon name="arrow" />}
+                  variant="ghost"
+                  onClick={() => step(-1)}
+                />
+                <IconButton
+                  label={selected === null ? "回廊を進む" : "次の作品"}
+                  icon={<Icon name="arrow" />}
+                  variant="ghost"
+                  onClick={() => step(1)}
+                />
+              </div>
+            )}
+            {toggle("gallery")}
+          </div>
         </div>
-        <span className="hall-open-pill" ref={pill} aria-hidden="true">
-          OPEN THE WORK
-        </span>
+        <span className="hall-open-pill" ref={pill} aria-hidden="true" />
       </div>
       {screen === "list" && (
         <section
+          ref={list}
           className="hall-list hall-surface"
           aria-labelledby="hall-list-title"
         >
           <div className="hall-list-heading">
             <div>
               <p className="hall-micro">
-                THE COLLECTION / {String(items.length).padStart(2, "0")} WORKS
+                <Icon name="spark" /> Haunted Hall
               </p>
               <h2 ref={listTitle} tabIndex={-1} id="hall-list-title">
-                HAUNTED HALL — ALL WORKS
+                Collection
               </h2>
             </div>
             {toggle("list")}
           </div>
-          <label className="hall-filter">
-            <Icon name="search" />
-            <input
-              ref={search}
-              aria-label="作品名・説明で絞り込む"
-              type="search"
-              placeholder="作品を検索"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-            />
-          </label>
+          <div className="hall-list-tools">
+            <label className="hall-filter">
+              <Icon name="search" />
+              <input
+                ref={search}
+                aria-label="作品名・説明で絞り込む"
+                type="search"
+                placeholder="作品名・説明で検索"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <span role="status">
+              {query ? results.length + " / " : ""}
+              {items.length} 作品
+            </span>
+          </div>
           <div className="hall-grid">
             {results.map(({ item, index }) => (
               <WorkCard
                 key={item.id}
                 item={item}
                 index={index}
+                saved={knownSaved.includes(item.id)}
                 onOpen={openWork}
               />
             ))}
           </div>
           {!results.length && (
-            <p role="status" className="hall-empty">
-              「{query}」に当てはまる作品はありません。
-            </p>
+            <div className="hall-empty">
+              <p>該当する作品はありません。</p>
+              <button
+                onClick={() => {
+                  setQuery("");
+                  search.current?.focus();
+                }}
+              >
+                すべての作品を表示
+              </button>
+            </div>
           )}
         </section>
       )}
@@ -393,7 +457,7 @@ export default function HallExperience({ items, author }: Props) {
           index={detail.index}
           from={detail.from}
           author={author}
-          saved={knownSaved.includes(items[detail.index].id)}
+          savedIds={knownSaved}
           onOpen={openWork}
           onGallery={showGallery}
           onList={() => showList()}
@@ -409,6 +473,11 @@ export default function HallExperience({ items, author }: Props) {
           saved={knownSaved}
           onRemove={(id) => setSaved(id, false)}
           onOpen={openWork}
+          onList={() => {
+            setQuery("");
+            restore.current = null;
+            showList();
+          }}
           onClose={() => setDrawer(false)}
         />
       )}
