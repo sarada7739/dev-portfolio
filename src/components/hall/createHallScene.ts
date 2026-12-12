@@ -212,9 +212,20 @@ export function createHallScene(
     ray.setFromCamera(pointer, camera);
     const hit = ray.intersectObjects<InstancedMesh>(room.printMeshes, false)[0];
     if (!hit || hit.instanceId === undefined) return null;
-    // 内壁の向こう側の額を、手前の何もない壁越しに選べないようにする。
-    const wall = ray.intersectObjects(room.walls, false)[0];
-    if (wall && wall.distance < hit.distance - 0.02) return null;
+    // 額とカメラは外壁の内側にある。内壁に届きうる視線だけを壁の三角形と照合する。
+    const { origin, direction } = ray.ray;
+    const horizontal = direction.x ** 2 + direction.z ** 2;
+    const nearest = horizontal
+      ? -(origin.x * direction.x + origin.z * direction.z) / horizontal
+      : 0;
+    const t = Math.min(hit.distance, Math.max(0, nearest));
+    if (
+      (origin.x + direction.x * t) ** 2 + (origin.z + direction.z * t) ** 2 <=
+      innerRadius ** 2
+    ) {
+      const wall = ray.intersectObject(room.innerWall, false)[0];
+      if (wall && wall.distance < hit.distance - 0.02) return null;
+    }
     return room.frameLookup.get(hit.object)?.[hit.instanceId] ?? null;
   }
   function screenRect(frame: Frame) {
@@ -243,7 +254,8 @@ export function createHallScene(
       return;
     }
     const hit = lastPointer && pick(lastPointer.x, lastPointer.y);
-    canvas.style.cursor = hit ? "pointer" : "grab";
+    const cursor = hit ? "pointer" : "grab";
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
     setHover(
       hit && lastPointer && !focused && !glide
         ? { ...lastPointer, index: hit.index }

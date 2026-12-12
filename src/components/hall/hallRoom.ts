@@ -2,16 +2,20 @@ import {
   BackSide,
   BoxGeometry,
   CircleGeometry,
+  Color,
   CylinderGeometry,
   DynamicDrawUsage,
+  Float32BufferAttribute,
   FrontSide,
   Frustum,
   InstancedMesh,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
+  NoColorSpace,
   PlaneGeometry,
   RingGeometry,
+  ShaderLib,
   Sphere,
   Vector3,
   type BufferGeometry,
@@ -20,6 +24,7 @@ import {
   type Scene,
   type Texture,
 } from "three";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import {
   brassTexture,
   exhibitTextures,
@@ -39,6 +44,28 @@ export const printHeight = (printWidth * 763) / 567;
 export const printCenterY = 1.95;
 const wallHeight = 6.2;
 const innerSegments = 120;
+const core = innerRadius * Math.cos(Math.PI / innerSegments);
+
+// 円周の継ぎ目をまたぐ範囲も1回で描けるように、頂点は共有してインデックスだけを2周分持つ。
+function visibleArc(geometry: CylinderGeometry | RingGeometry) {
+  const indices = geometry.index!.array;
+  const segments = indices.length / 6;
+  geometry.setIndex([...indices, ...indices]);
+  const cylinder = geometry instanceof CylinderGeometry;
+  const origin = cylinder ? Math.PI / 2 : 0;
+  const radius = cylinder
+    ? geometry.parameters.radiusTop
+    : geometry.parameters.outerRadius;
+  const furthest = Math.acos(core / radius);
+  const perRadian = segments / (2 * Math.PI);
+
+  return (angle: number, horizon: number) => {
+    const middle = Math.floor((origin - angle) * perRadian);
+    const half = Math.ceil((horizon + furthest) * perRadian) + 1;
+    const first = (middle - half + segments) % segments;
+    geometry.setDrawRange(first * 6, half * 12);
+  };
+}
 
 export type Frame = {
   index: number;
@@ -56,12 +83,53 @@ function bend(radius: number, sign: number) {
     32,
     1,
   );
-  const positions = geometry.attributes.position;
+  const { position: positions, uv } = geometry.attributes;
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i);
     positions.setZ(i, sign * (radius - Math.sqrt(radius * radius - x * x)));
+    // 光の下端は透明なので、元の絵の位置とUVの対応を保って切り詰める。
+    if (uv.getY(i) === 0) {
+      positions.setY(i, -0.4 * printHeight);
+      uv.setY(i, 0.25);
+    }
   }
   return geometry;
+}
+
+// 色の違いは頂点に持たせ、同じ位置に並ぶ額の土台と照明を一度に描く。
+function fittings() {
+  const brass = "#b8893e";
+  const bronze = "#664923";
+  const lampY = printCenterY + printHeight / 2 + 0.21;
+  function piece(
+    geometry: BufferGeometry,
+    color: string,
+    y: number,
+    z: number,
+  ) {
+    const tint = new Color(color);
+    const rgb = new Float32Array(geometry.attributes.position.count * 3);
+    for (let i = 0; i < rgb.length; i += 3) tint.toArray(rgb, i);
+    geometry.setAttribute("color", new Float32BufferAttribute(rgb, 3));
+    return geometry.translate(0, y, z);
+  }
+  return mergeGeometries([
+    piece(
+      new BoxGeometry(printWidth + 0.062, printHeight + 0.062, 0.018),
+      brass,
+      printCenterY,
+      0.077,
+    ),
+    piece(
+      new BoxGeometry(printWidth + 0.085, printHeight + 0.085, 0.064),
+      bronze,
+      printCenterY,
+      0.045,
+    ),
+    piece(new BoxGeometry(0.065, 0.085, 0.13), bronze, lampY, 0.065),
+    piece(new BoxGeometry(0.4, 0.037, 0.07), brass, lampY, 0.14),
+    piece(new PlaneGeometry(0.37, 0.012), "#fff0bb", lampY - 0.014, 0.177),
+  ]);
 }
 
 function border(width: number, height: number) {
@@ -111,8 +179,6 @@ export async function buildRoom(
   const inner = framesFor(24, false, items.length);
   const frames = [...outer, ...inner];
   const plane = (w: number, h: number) => new PlaneGeometry(w, h);
-  const brass = new MeshBasicMaterial({ color: "#b8893e" });
-  const darkBrass = new MeshBasicMaterial({ color: "#664923" });
   const surfaceMaps: Texture[] = [];
   function mapped(map: Texture, transparent = false) {
     surfaceMaps.push(map);
@@ -122,9 +188,20 @@ export async function buildRoom(
       depthWrite: !transparent,
     });
   }
+  function bakedSurface(map: Texture) {
+    const material = mapped(map);
+    // 壁と床だけは、Canvasで決めた表示色のまま補間して霧を重ねる。
+    const conversion = "#include <colorspace_fragment>";
+    if (!ShaderLib.basic.fragmentShader.includes(conversion)) return material;
+    map.colorSpace = NoColorSpace;
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(conversion, "");
+    };
+    return material;
+  }
   const outerWall = new Mesh(
     new CylinderGeometry(outerRadius, outerRadius, wallHeight, 160, 1, true),
-    mapped(
+    bakedSurface(
       wallTexture([
         [0, "#1c1a21"],
         [0.2, "#2a2730"],
@@ -145,7 +222,7 @@ export async function buildRoom(
       1,
       true,
     ),
-    mapped(
+    bakedSurface(
       wallTexture([
         [0, "#1e1c23"],
         [0.3, "#2e2b35"],
@@ -167,11 +244,12 @@ export async function buildRoom(
     map.anisotropy = Math.min(4, anisotropy);
   }
   scene.add(outerWall, innerWall);
+  const arcs = [visibleArc(outerWall.geometry), visibleArc(innerWall.geometry)];
   await yieldToBrowser(signal);
   const center = (innerRadius + outerRadius) / 2;
   const stone = floorTexture();
   stone.anisotropy = Math.min(8, anisotropy);
-  const floorMaterial = mapped(stone);
+  const floorMaterial = bakedSurface(stone);
   // 壁ごとに額の間隔が違うため、床の左右でそれぞれ一灯分の反射を繰り返す。
   for (const row of [outer, inner]) {
     const outside = row[0].outer;
@@ -188,6 +266,7 @@ export async function buildRoom(
       uv.setXY(i + segments + 1, u, outside ? 1 : 0);
     }
     const floor = new Mesh(ring, floorMaterial);
+    arcs.push(visibleArc(ring));
     floor.renderOrder = 2;
     floor.rotation.x = -Math.PI / 2;
     scene.add(floor);
@@ -216,6 +295,7 @@ export async function buildRoom(
         new MeshBasicMaterial({ color, side }),
       );
       molding.position.y = y;
+      arcs.push(visibleArc(molding.geometry));
       scene.add(molding);
     }
   }
@@ -265,7 +345,6 @@ export async function buildRoom(
 
   const frustum = new Frustum();
   const projection = new Matrix4();
-  const core = innerRadius * Math.cos(Math.PI / innerSegments);
   const tangent = (radiusSquared: number) =>
     Math.sqrt(Math.max(0, radiusSquared - core * core));
   const outerReach = tangent(outerRadius ** 2);
@@ -280,6 +359,9 @@ export async function buildRoom(
     const { x, z } = camera.position;
     // 内壁に接する視線の両側の長さを足すと、壁越しにならない水平距離の上限になる。
     const reach = tangent(x * x + z * z);
+    const angle = Math.atan2(z, x);
+    const horizon = Math.atan2(reach, core);
+    for (const update of arcs) update(angle, horizon);
     let changed = false;
     for (const frame of frames) {
       const { center, radius } = frame.bounds;
@@ -321,21 +403,12 @@ export async function buildRoom(
   // 不透明面は手前から描いて、作品に隠れる額と壁の着色を省く。
   batch(
     frames,
-    new BoxGeometry(printWidth + 0.085, printHeight + 0.085, 0.064),
-    darkBrass,
+    fittings(),
+    new MeshBasicMaterial({ vertexColors: true }),
     0,
-    printCenterY,
-    0.045,
+    0,
+    0,
     -1,
-  );
-  batch(
-    frames,
-    new BoxGeometry(printWidth + 0.062, printHeight + 0.062, 0.018),
-    brass,
-    0,
-    printCenterY,
-    0.077,
-    -2,
   );
   const rim = brassTexture();
   rim.anisotropy = Math.min(4, anisotropy);
@@ -347,25 +420,6 @@ export async function buildRoom(
     printCenterY,
     0.087,
     -3,
-  );
-
-  const lampY = printCenterY + printHeight / 2 + 0.21;
-  batch(
-    frames,
-    new BoxGeometry(0.065, 0.085, 0.13),
-    darkBrass,
-    0,
-    lampY,
-    0.065,
-  );
-  batch(frames, new BoxGeometry(0.4, 0.037, 0.07), brass, 0, lampY, 0.14);
-  batch(
-    frames,
-    plane(0.37, 0.012),
-    new MeshBasicMaterial({ color: "#fff0bb" }),
-    0,
-    lampY - 0.014,
-    0.177,
   );
 
   const printPlane = plane(printWidth, printHeight);
@@ -406,7 +460,7 @@ export async function buildRoom(
   return {
     outer,
     inner,
-    walls: [outerWall, innerWall],
+    innerWall,
     printMeshes,
     frameLookup,
     updateVisibility,
